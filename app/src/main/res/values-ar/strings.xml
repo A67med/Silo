@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silo</string>
+    <string name="brand_tagline">أفكارك، في مكان واحد.</string>
+
+    <!-- Navigation -->
+    <string name="nav_notes">الملاحظات</string>
+    <string name="nav_folders">المجلدات</string>
+    <string name="nav_search">البحث</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Home / Notes Overview -->
+    <string name="home_new_note">ملاحظة جديدة</string>
+    <string name="home_section_pinned">المثبّتة</string>
+    <string name="home_section_recent">الأخيرة</string>
+    <string name="home_section_all">كل الملاحظات</string>
+    <string name="home_filter_all">الكل</string>
+    <string name="home_filter_favorites">المفضّلة</string>
+    <string name="home_filter_archived">الأرشيف</string>
+    <string name="home_filter_trash">المهملات</string>
+    <string name="home_layout_list">التبديل إلى عرض القائمة</string>
+    <string name="home_layout_grid">التبديل إلى العرض الشبكي</string>
+    <string name="home_untitled">ملاحظة بدون عنوان</string>
+    <string name="home_selected_count">تم تحديد %1$d</string>
+    <string name="home_clear_selection">إلغاء التحديد</string>
+    <string name="home_select_all">تحديد الكل</string>
+
+    <!-- Empty States -->
+    <string name="empty_notes_title">مساحة هادئة لأفكارك</string>
+    <string name="empty_notes_body">ابدأ أول ملاحظة لتدوين الأفكار وقوائم المهام والصور محلياً بالكامل.</string>
+    <string name="empty_notes_cta">إنشاء ملاحظة</string>
+    <string name="empty_favorites_title">لا توجد ملاحظات مفضّلة بعد</string>
+    <string name="empty_favorites_body">ميّز الملاحظات المرجعية المهمة للوصول إليها سريعاً من أي مجلد.</string>
+    <string name="empty_archive_title">الأرشيف فارغ</string>
+    <string name="empty_archive_body">أرشف الملاحظات المكتملة لإبقاء مساحتك مرتبة دون فقدان أي محتوى.</string>
+    <string name="empty_trash_title">سلة المهملات فارغة</string>
+    <string name="empty_trash_body">تبقى الملاحظات المحذوفة هنا حتى تستعيدها أو تفرغ سلة المهملات.</string>
+    <string name="empty_folder_notes_title">لا توجد ملاحظات في هذا المجلد</string>
+    <string name="empty_folder_notes_body">أنشئ ملاحظة جديدة هنا أو انقل ملاحظاتك الحالية إلى هذا المجلد.</string>
+    <string name="empty_folders_title">نظّم ملاحظاتك بالمجلدات</string>
+    <string name="empty_folders_body">أنشئ مجلدات رئيسية أو متداخلة بألوان وأيقونات مخصّصة.</string>
+    <string name="empty_search_idle_title">ابحث محلياً في كل شيء</string>
+    <string name="empty_search_idle_body">اعثر فوراً على الكلمات داخل العناوين والكتل النصية والوسوم والمجلدات.</string>
+    <string name="empty_search_no_results_title">لا توجد نتائج مطابقة</string>
+    <string name="empty_search_no_results_body">جرّب كلمة مفتاحية أخرى أو امسح عوامل التصفية النشطة.</string>
+
+    <!-- Note Actions -->
+    <string name="action_pin">تثبيت</string>
+    <string name="action_unpin">إلغاء التثبيت</string>
+    <string name="action_favorite">إضافة للمفضّلة</string>
+    <string name="action_unfavorite">إزالة من المفضّلة</string>
+    <string name="action_move_folder">نقل إلى مجلد</string>
+    <string name="action_manage_tags">الوسوم</string>
+    <string name="action_archive">أرشفة</string>
+    <string name="action_unarchive">إلغاء الأرشفة</string>
+    <string name="action_move_to_trash">نقل إلى المهملات</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_delete_permanently">حذف نهائي</string>
+    <string name="action_empty_trash">إفراغ المهملات</string>
+    <string name="action_export">تصدير</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_create">إنشاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_more">خيارات إضافية</string>
+
+    <!-- Confirmations -->
+    <string name="confirm_permanent_delete_title">حذف الملاحظة نهائياً؟</string>
+    <string name="confirm_permanent_delete_body">سيتم حذف هذه الملاحظة وأي صور غير مستخدمة في ملاحظات أخرى نهائياً من جهازك.</string>
+    <string name="confirm_permanent_delete_multi_body">سيتم حذف %1$d ملاحظات محددة نهائياً من جهازك.</string>
+    <string name="confirm_empty_trash_title">إفراغ سلة المهملات؟</string>
+    <string name="confirm_empty_trash_body">سيتم حذف جميع الملاحظات الموجودة في المهملات نهائياً، ولا يمكن التراجع عن ذلك.</string>
+
+    <!-- Editor -->
+    <string name="editor_title_placeholder">العنوان</string>
+    <string name="editor_body_placeholder">اكتب فكرة…</string>
+    <string name="editor_heading1_placeholder">عنوان رئيسي ١</string>
+    <string name="editor_heading2_placeholder">عنوان فرعي ٢</string>
+    <string name="editor_heading3_placeholder">عنوان فرعي ٣</string>
+    <string name="editor_caption_placeholder">تعليق توضيحي</string>
+    <string name="editor_checklist_placeholder">عنصر مهمة</string>
+    <string name="editor_list_placeholder">عنصر قائمة</string>
+    <string name="editor_quote_placeholder">اقتباس</string>
+    <string name="editor_image_caption_placeholder">أضف وصفاً للصورة…</string>
+    <string name="editor_no_folder">غير مصنّف</string>
+    <string name="editor_add_tag">إضافة وسم</string>
+    <string name="editor_status_saving">جارٍ الحفظ…</string>
+    <string name="editor_status_saved">تم الحفظ</string>
+    <string name="editor_edited_at">عُدّلت %1$s</string>
+    <string name="editor_word_count">%1$d كلمة</string>
+    <string name="editor_insert_block">إدراج كتلة</string>
+    <string name="editor_block_style">نوع الكتلة</string>
+    <string name="editor_undo">تراجع</string>
+    <string name="editor_redo">إعادة</string>
+    <string name="editor_move_up">تحريك لأعلى</string>
+    <string name="editor_move_down">تحريك لأسفل</string>
+    <string name="editor_delete_block">حذف الكتلة</string>
+    <string name="editor_remove_image">إزالة الصورة</string>
+    <string name="editor_view_image">عرض الصورة بالحجم الكامل</string>
+    <string name="editor_image_missing">ملف الصورة غير متوفر</string>
+
+    <!-- Block Types -->
+    <string name="block_body">نص أساسي</string>
+    <string name="block_h1">عنوان ١</string>
+    <string name="block_h2">عنوان ٢</string>
+    <string name="block_h3">عنوان ٣</string>
+    <string name="block_caption">نص صغير</string>
+    <string name="block_checklist">قائمة مهام</string>
+    <string name="block_bullet">قائمة نقطية</string>
+    <string name="block_numbered">قائمة مرقّمة</string>
+    <string name="block_quote">اقتباس</string>
+    <string name="block_divider">فاصل</string>
+    <string name="block_image">صورة</string>
+
+    <!-- Inline Formatting -->
+    <string name="format_bold">عريض</string>
+    <string name="format_italic">مائل</string>
+    <string name="format_underline">تسطير</string>
+    <string name="format_strikethrough">يتوسطه خط</string>
+    <string name="format_code">شيفرة نصية</string>
+
+    <!-- Folders & Tags -->
+    <string name="folders_title">المجلدات</string>
+    <string name="folders_new">مجلد جديد</string>
+    <string name="folders_edit">تعديل المجلد</string>
+    <string name="folders_name_label">اسم المجلد</string>
+    <string name="folders_parent_label">المجلد الأب</string>
+    <string name="folders_parent_none">مستوى رئيسي (بدون مجلد أب)</string>
+    <string name="folders_color_label">اللون المميّز</string>
+    <string name="folders_icon_label">الأيقونة</string>
+    <string name="folders_unfiled">ملاحظات غير مصنّفة</string>
+    <string name="folders_all_notes">كل المجلدات</string>
+    <string name="folders_note_count">%1$d ملاحظات</string>
+    <string name="folders_subfolders_count">%1$d مجلدات فرعية</string>
+    <string name="folders_delete_title">حذف المجلد «%1$s»؟</string>
+    <string name="folders_delete_body">اختر ما سيحدث للملاحظات الموجودة داخل هذا المجلد. لن يتم حذف أي ملاحظة.</string>
+    <string name="folders_delete_move_parent">نقل الملاحظات إلى المجلد الأب</string>
+    <string name="folders_delete_move_unfiled">الإبقاء على الملاحظات كغير مصنّفة</string>
+    <string name="folders_delete_move_other">نقل الملاحظات إلى مجلد آخر</string>
+
+    <string name="tags_title">الوسوم</string>
+    <string name="tags_manage">إدارة الوسوم</string>
+    <string name="tags_new_placeholder">اسم الوسم الجديد…</string>
+    <string name="tags_create">إنشاء وسم</string>
+    <string name="tags_rename">إعادة تسمية الوسم</string>
+    <string name="tags_delete">حذف الوسم</string>
+    <string name="tags_empty">لم يتم إنشاء أي وسوم بعد.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">ابحث في الملاحظات والكتل والوسوم…</string>
+    <string name="search_clear">مسح البحث</string>
+    <string name="search_recent">عمليات البحث الأخيرة</string>
+    <string name="search_clear_recent">مسح السجل</string>
+    <string name="search_status_active">النشطة</string>
+    <string name="search_status_archived">الأرشيف</string>
+    <string name="search_status_trashed">المهملات</string>
+    <string name="search_status_all">الكل</string>
+    <string name="search_results_count">%1$d نتائج</string>
+
+    <!-- Export & Backup -->
+    <string name="export_note_title">تصدير الملاحظة</string>
+    <string name="export_markdown">تصدير بصيغة Markdown (.md)</string>
+    <string name="export_plain_text">تصدير كنص عادي (.txt)</string>
+    <string name="export_bundle_zip">تصدير مع الصور المرفقة (.zip)</string>
+    <string name="export_success">تم حفظ ملف التصدير</string>
+
+    <string name="backup_section_title">النسخ الاحتياطي المحلي وملكية البيانات</string>
+    <string name="backup_create">إنشاء نسخة احتياطية محلية (.zip)</string>
+    <string name="backup_create_subtitle">تصدير جميع الملاحظات والمجلدات والوسوم والصور الأصلية.</string>
+    <string name="backup_restore">استعادة من نسخة احتياطية</string>
+    <string name="backup_restore_subtitle">التحقق من سلامة الملف وإصدار البيانات قبل الاستيراد.</string>
+    <string name="backup_restore_dialog_title">نسخة احتياطية صالحة من Silo</string>
+    <string name="backup_restore_summary">تحتوي على %1$d ملاحظات، %2$d مجلدات، %3$d وسوم، و%4$d صور.</string>
+    <string name="backup_restore_merge">دمج مع الملاحظات الحالية</string>
+    <string name="backup_restore_replace">استبدال جميع البيانات المحلية</string>
+    <string name="backup_success">تم حفظ النسخة الاحتياطية بنجاح</string>
+    <string name="backup_restore_success">تمت استعادة النسخة الاحتياطية (%1$d ملاحظات)</string>
+    <string name="backup_invalid">ملف النسخة الاحتياطية غير صالح أو تالف: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_theme">السمة اللونية</string>
+    <string name="theme_obsidian">أوبسيديان داكن</string>
+    <string name="theme_warm_paper">ورق دافئ فاتح</string>
+    <string name="theme_midnight_slate">رمادي منتصف الليل</string>
+    <string name="settings_language">اللغة</string>
+    <string name="lang_system">لغة النظام</string>
+    <string name="lang_english">English</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="settings_default_layout">تخطيط عرض الملاحظات الافتراضي</string>
+    <string name="layout_list">قائمة</string>
+    <string name="layout_grid">شبكة مرنة</string>
+
+    <string name="settings_section_workspace">مساحة العمل والمحرّر</string>
+    <string name="settings_default_folder">المجلد الافتراضي للملاحظات الجديدة</string>
+    <string name="settings_show_word_count">إظهار عدد الكلمات في المحرّر</string>
+    <string name="settings_auto_continue_lists">متابعة القوائم تلقائياً عند الضغط على إدخال</string>
+    <string name="settings_haptics">الاستجابة اللمسية الخفيفة</string>
+
+    <string name="settings_section_storage">التخزين وسلة المهملات</string>
+    <string name="settings_storage_usage">المساحة المحلية المستخدمة</string>
+    <string name="settings_storage_detail">%1$s عبر قاعدة البيانات و%2$d من الصور المرفقة</string>
+    <string name="settings_clean_orphans">تنظيف المرفقات غير المرتبطة</string>
+    <string name="settings_clean_orphans_done">تم فحص التخزين (أُزيلت %1$d ملفات غير مستخدمة)</string>
+    <string name="settings_open_trash">إدارة سلة المهملات (%1$d ملاحظات)</string>
+
+    <string name="settings_section_about">حول Silo</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_privacy_statement">يعمل دون إنترنت بنسبة 100%%. بدون حسابات، بدون تتبّع، وبدون أذونات شبكة. كل أفكارك محفوظة على جهازك فقط.</string>
+</resources>

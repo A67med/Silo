@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Silo</string>
+    <string name="brand_tagline">Your Thoughts, In One Place.</string>
+
+    <!-- Navigation -->
+    <string name="nav_notes">Notes</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home / Notes Overview -->
+    <string name="home_new_note">New note</string>
+    <string name="home_section_pinned">Pinned</string>
+    <string name="home_section_recent">Recent</string>
+    <string name="home_section_all">All notes</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_favorites">Favorites</string>
+    <string name="home_filter_archived">Archive</string>
+    <string name="home_filter_trash">Trash</string>
+    <string name="home_layout_list">Switch to list view</string>
+    <string name="home_layout_grid">Switch to masonry view</string>
+    <string name="home_untitled">Untitled note</string>
+    <string name="home_selected_count">%1$d selected</string>
+    <string name="home_clear_selection">Clear selection</string>
+    <string name="home_select_all">Select all</string>
+
+    <!-- Empty States -->
+    <string name="empty_notes_title">A quiet space for your thoughts</string>
+    <string name="empty_notes_body">Start your first note to capture ideas, checklists, and images offline.</string>
+    <string name="empty_notes_cta">Create a note</string>
+    <string name="empty_favorites_title">No favorite notes yet</string>
+    <string name="empty_favorites_body">Mark timeless reference notes as favorites to reach them quickly from any folder.</string>
+    <string name="empty_archive_title">Archive is clear</string>
+    <string name="empty_archive_body">Archive finished notes to keep your workspace calm without losing anything.</string>
+    <string name="empty_trash_title">Trash is empty</string>
+    <string name="empty_trash_body">Deleted notes stay here until you restore them or empty the trash.</string>
+    <string name="empty_folder_notes_title">Nothing in this folder yet</string>
+    <string name="empty_folder_notes_body">Create a note here or move existing notes into this folder.</string>
+    <string name="empty_folders_title">Organize with folders</string>
+    <string name="empty_folders_body">Create top-level or nested folders with custom colors and icons.</string>
+    <string name="empty_search_idle_title">Search everything locally</string>
+    <string name="empty_search_idle_body">Find words across titles, blocks, checklists, tags, and folders instantaneously.</string>
+    <string name="empty_search_no_results_title">No matching notes</string>
+    <string name="empty_search_no_results_body">Try a different keyword or clear active folder and tag filters.</string>
+
+    <!-- Note Actions -->
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
+    <string name="action_favorite">Add to favorites</string>
+    <string name="action_unfavorite">Remove from favorites</string>
+    <string name="action_move_folder">Move to folder</string>
+    <string name="action_manage_tags">Tags</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_move_to_trash">Move to trash</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_delete_permanently">Delete permanently</string>
+    <string name="action_empty_trash">Empty trash</string>
+    <string name="action_export">Export</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More actions</string>
+
+    <!-- Confirmations -->
+    <string name="confirm_permanent_delete_title">Delete permanently?</string>
+    <string name="confirm_permanent_delete_body">This note and any images not used elsewhere will be permanently removed from this device.</string>
+    <string name="confirm_permanent_delete_multi_body">%1$d selected notes will be permanently removed from this device.</string>
+    <string name="confirm_empty_trash_title">Empty trash?</string>
+    <string name="confirm_empty_trash_body">All notes currently in Trash will be permanently removed. This cannot be undone.</string>
+
+    <!-- Editor -->
+    <string name="editor_title_placeholder">Title</string>
+    <string name="editor_body_placeholder">Write a thought…</string>
+    <string name="editor_heading1_placeholder">Heading 1</string>
+    <string name="editor_heading2_placeholder">Heading 2</string>
+    <string name="editor_heading3_placeholder">Heading 3</string>
+    <string name="editor_caption_placeholder">Caption</string>
+    <string name="editor_checklist_placeholder">To-do item</string>
+    <string name="editor_list_placeholder">List item</string>
+    <string name="editor_quote_placeholder">Quote</string>
+    <string name="editor_image_caption_placeholder">Add a caption…</string>
+    <string name="editor_no_folder">Unfiled</string>
+    <string name="editor_add_tag">Add tag</string>
+    <string name="editor_status_saving">Saving…</string>
+    <string name="editor_status_saved">Saved</string>
+    <string name="editor_edited_at">Edited %1$s</string>
+    <string name="editor_word_count">%1$d words</string>
+    <string name="editor_insert_block">Insert block</string>
+    <string name="editor_block_style">Block type</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_move_up">Move block up</string>
+    <string name="editor_move_down">Move block down</string>
+    <string name="editor_delete_block">Delete block</string>
+    <string name="editor_remove_image">Remove image</string>
+    <string name="editor_view_image">View full image</string>
+    <string name="editor_image_missing">Image file unavailable</string>
+
+    <!-- Block Types -->
+    <string name="block_body">Body</string>
+    <string name="block_h1">Heading 1</string>
+    <string name="block_h2">Heading 2</string>
+    <string name="block_h3">Heading 3</string>
+    <string name="block_caption">Caption</string>
+    <string name="block_checklist">Checklist</string>
+    <string name="block_bullet">Bullet list</string>
+    <string name="block_numbered">Numbered list</string>
+    <string name="block_quote">Quote</string>
+    <string name="block_divider">Divider</string>
+    <string name="block_image">Image</string>
+
+    <!-- Inline Formatting -->
+    <string name="format_bold">Bold</string>
+    <string name="format_italic">Italic</string>
+    <string name="format_underline">Underline</string>
+    <string name="format_strikethrough">Strikethrough</string>
+    <string name="format_code">Inline code</string>
+
+    <!-- Folders & Tags -->
+    <string name="folders_title">Folders</string>
+    <string name="folders_new">New folder</string>
+    <string name="folders_edit">Edit folder</string>
+    <string name="folders_name_label">Folder name</string>
+    <string name="folders_parent_label">Parent folder</string>
+    <string name="folders_parent_none">Top level (no parent)</string>
+    <string name="folders_color_label">Accent color</string>
+    <string name="folders_icon_label">Icon</string>
+    <string name="folders_unfiled">Unfiled notes</string>
+    <string name="folders_all_notes">All folders</string>
+    <string name="folders_note_count">%1$d notes</string>
+    <string name="folders_subfolders_count">%1$d subfolders</string>
+    <string name="folders_delete_title">Delete folder \"%1$s\"?</string>
+    <string name="folders_delete_body">Choose what happens to notes inside this folder. Notes are never deleted when removing a folder.</string>
+    <string name="folders_delete_move_parent">Move notes to parent folder</string>
+    <string name="folders_delete_move_unfiled">Keep notes as Unfiled</string>
+    <string name="folders_delete_move_other">Move notes to another folder</string>
+
+    <string name="tags_title">Tags</string>
+    <string name="tags_manage">Manage tags</string>
+    <string name="tags_new_placeholder">New tag name…</string>
+    <string name="tags_create">Create tag</string>
+    <string name="tags_rename">Rename tag</string>
+    <string name="tags_delete">Delete tag</string>
+    <string name="tags_empty">No tags created yet.</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Search notes, blocks, tags…</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear history</string>
+    <string name="search_status_active">Active</string>
+    <string name="search_status_archived">Archived</string>
+    <string name="search_status_trashed">Trash</string>
+    <string name="search_status_all">All</string>
+    <string name="search_results_count">%1$d results</string>
+
+    <!-- Export & Backup -->
+    <string name="export_note_title">Export note</string>
+    <string name="export_markdown">Export as Markdown (.md)</string>
+    <string name="export_plain_text">Export as Plain text (.txt)</string>
+    <string name="export_bundle_zip">Export with images (.zip)</string>
+    <string name="export_success">Export saved</string>
+
+    <string name="backup_section_title">Local backup &amp; data ownership</string>
+    <string name="backup_create">Create local backup (.zip)</string>
+    <string name="backup_create_subtitle">Exports all notes, folders, tags, and original images.</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_restore_subtitle">Validates checksum and schema version before importing.</string>
+    <string name="backup_restore_dialog_title">Verified Silo backup</string>
+    <string name="backup_restore_summary">Contains %1$d notes, %2$d folders, %3$d tags, and %4$d images.</string>
+    <string name="backup_restore_merge">Merge with current notes</string>
+    <string name="backup_restore_replace">Replace all local data</string>
+    <string name="backup_success">Backup saved cleanly</string>
+    <string name="backup_restore_success">Backup restored (%1$d notes)</string>
+    <string name="backup_invalid">Invalid or corrupted backup: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_obsidian">Obsidian Dark</string>
+    <string name="theme_warm_paper">Warm Paper Light</string>
+    <string name="theme_midnight_slate">Midnight Slate</string>
+    <string name="settings_language">Language</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_english">English</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="settings_default_layout">Default notes layout</string>
+    <string name="layout_list">List</string>
+    <string name="layout_grid">Masonry grid</string>
+
+    <string name="settings_section_workspace">Workspace &amp; editor</string>
+    <string name="settings_default_folder">Default folder for new notes</string>
+    <string name="settings_show_word_count">Show word count in editor</string>
+    <string name="settings_auto_continue_lists">Continue lists on Enter</string>
+    <string name="settings_haptics">Tactile haptic feedback</string>
+
+    <string name="settings_section_storage">Storage &amp; trash</string>
+    <string name="settings_storage_usage">Local storage used</string>
+    <string name="settings_storage_detail">%1$s across database and %2$d image attachments</string>
+    <string name="settings_clean_orphans">Clean unused attachment cache</string>
+    <string name="settings_clean_orphans_done">Storage verified (%1$d unused files removed)</string>
+    <string name="settings_open_trash">Manage trash (%1$d notes)</string>
+
+    <string name="settings_section_about">About Silo</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_privacy_statement">100%% offline &amp; private. Zero accounts, zero telemetry, zero internet permissions. Every thought stays on your device.</string>
+</resources>
