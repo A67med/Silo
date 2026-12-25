@@ -1,101 +1,170 @@
 # Silo
 
-> **Your Thoughts, In One Place.**
+**Your Thoughts, In One Place.**
 
-**Silo** is a native, offline-first Android notes application engineered with Kotlin and Jetpack Compose. It pairs a calm, tactile visual identity with a structured block-based editor, deep folder and tag organization, instantaneous local full-text search, and verifiable local data ownership — with zero accounts, zero telemetry, and zero network permissions.
+![Android](https://img.shields.io/badge/Android-API%2026%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
 
-<p align="center">
-  <img src="docs/screenshots/silo-home.png" alt="Silo Home Screen — Obsidian Dark" width="300" />
-</p>
+Silo is a privacy-focused, offline-first native Android notes application built with Kotlin and Jetpack Compose. It combines a structured block-based editor, nested folder and tag organization, instantaneous local full-text search, and verifiable local backup and export — with zero accounts, zero analytics, and zero network permissions.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/silo-home.png" alt="Silo Home Screen in Obsidian Dark" width="210" />
+      <br />
+      <sub><strong>Notes Overview</strong> — Masonry grid with pinned notes, bilingual previews, folders, and tags</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/silo-editor.png" alt="Silo Block-Based Editor" width="210" />
+      <br />
+      <sub><strong>Block Editor</strong> — Headings, bold spans, checklists, dividers, quotes, and IME toolbar</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/silo-folders.png" alt="Silo Folders and Tags" width="210" />
+      <br />
+      <sub><strong>Folders &amp; Tags</strong> — Nested folder hierarchy with custom icons, accents, and tag counts</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/silo-settings-light.png" alt="Silo Settings in Warm Paper Light" width="210" />
+      <br />
+      <sub><strong>Settings (Warm Paper)</strong> — Curated themes, EN/AR localization, and local backups</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## Features
 
-- **Structured Block-Based Editor**
-  - Text & typography blocks: **Heading 1**, **Heading 2**, **Heading 3**, **Body**, and **Caption**.
-  - Structured blocks: **Checklist**, **Bullet list**, **Numbered list** (auto-numbered), **Quote**, and **Divider**.
-  - Media blocks: **Image** blocks imported via Android Photo Picker into app-private UUID storage with downsampled thumbnails, editable captions, and a pinch-to-zoom full-screen viewer.
-  - Natural editing ergonomics: Enter splits blocks and inline formatting spans cleanly (continuing lists or exiting empty list items back to body text), Backspace converts special blocks to body text before merging across blocks, multi-line paste parses Markdown prefixes automatically, and a coalescing Undo/Redo engine tracks meaningful editing checkpoints.
-  - Keyboard-aware formatting toolbar docked above the IME with inline **Bold**, **Italic**, **Underline**, **Strikethrough**, and **Inline Code**, block type switching, block insertion, and up/down block reordering.
+### Block-Based Rich-Text Editor
+- **Block Types**: Heading 1, Heading 2, Heading 3, Body, Caption, Checklist, Bullet List, auto-numbered Numbered List, Quote, Divider, and Image blocks.
+- **Inline Formatting**: Bold, Italic, Underline, Strikethrough, and Inline Code rendered with 1:1 offset preservation across edits, splits, and merges.
+- **Natural Editing Ergonomics**: Pressing Enter splits text and inline spans cleanly (continuing lists or exiting empty list items to body text), Backspace converts special blocks to body text before merging across blocks, multi-line paste parses Markdown prefixes, and blocks can be reordered up or down.
+- **Undo & Redo**: Coalescing history stack separating rapid keystrokes from structural edits.
+- **Auto-Save & Crash Recovery**: 400 ms debounced auto-save, immediate saves on structural changes, lifecycle flush on `ON_PAUSE`/`ON_STOP`, and an atomic local draft journal (`SessionDraftStore`) to recover unfinished sessions.
 
-- **Hierarchical Organization**
-  - Nested folders with cycle-safe hierarchy validation, custom architectural accent swatches, and selectable folder icons.
-  - Safe, non-destructive folder deletion (relocate notes to parent folder, another folder, or Unfiled).
-  - Multi-tag creation, renaming, deletion, and filtering.
-  - **Pinned** notes, **Favorites**, **Archive**, and **Trash** with restore and confirmed permanent deletion.
-  - **Masonry Grid** and **Compact List** layout modes.
+### Organization & Navigation
+- **Nested Folders**: Multi-level folder hierarchy with cycle prevention, custom accent swatches, selectable icons, and non-destructive deletion choices (move notes to parent, another folder, or Unfiled).
+- **Tags**: Create, rename, color, delete, and assign multiple tags per note.
+- **Pinning, Favorites, Archive & Trash**: Pin working notes to the top, star timeless reference notes as Favorites, archive completed notes, and recover or permanently clear deleted notes from Trash.
+- **Layouts**: Switch between a staggered **Masonry Grid** and a compact **List** view.
 
-- **Instant Local Search**
-  - Powered by a transactionally synchronized **Room FTS4** virtual table + bilingual substring fallback across note titles, block text, tags, and folder names.
-  - Contextual result previews with highlighted matches, recent search history, and filters for note status, folder subtrees, and tags.
+### Local Full-Text Search
+- Instant local search across note titles, block content, tags, and folder names powered by a transactionally synchronized Room **FTS4** index with a bilingual substring fallback for English and Arabic queries.
+- Highlighted match snippets, recent search history, and filters for note status, folder subtrees, and tags.
 
-- **Three Curated Themes & Bilingual EN/AR Support**
-  - **Obsidian Dark** (default), **Warm Paper Light**, and **Midnight Slate** backed by centralized design tokens.
-  - Full **English** and **Arabic** UI localization with automatic LTR/RTL layout switching and per-block Unicode bidirectional text detection for mixed Arabic/English notes.
+### Media, Export & Local Backups
+- **Image Attachments**: Imported through Android Photo Picker (`PickVisualMedia`) into app-private UUID storage with downsampled thumbnails, editable captions, full-screen pinch-to-zoom viewing, and reference-checked orphan cleanup.
+- **Export**: Export individual notes via Storage Access Framework (SAF) as **Markdown (`.md`)**, **Plain Text (`.txt`)**, or a **Note Bundle (`.zip`)** containing `note.md` and attached images.
+- **Backup & Restore**: Create versioned full local `.zip` archives with SHA-256 manifest checksums, validated before restoring via non-destructive **Merge** or confirmed **Replace**.
 
-- **Reliability, Auto-Save & Local Data Ownership**
-  - Debounced auto-save (400 ms), immediate persistence on structural changes, lifecycle flush on `ON_PAUSE`/`ON_STOP`, and an atomic crash-recovery draft journal.
-  - Reference-checked attachment cleanup that removes physical image files only when no remaining block references exist.
-  - Individual note export to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **Note Bundle (`.zip` with images)** via Android Storage Access Framework (SAF).
-  - Full local **Backup & Restore (`.zip`)** with format versioning and SHA-256 checksum verification prior to non-destructive **Merge** or **Replace** restoration.
+### Themes & Bilingual Localization
+- **Three Curated Themes**: **Obsidian Dark** (default), **Warm Paper Light**, and **Midnight Slate** driven by centralized design tokens.
+- **English & Arabic**: Complete UI localization with in-app language switching (`System default`, `English`, `العربية`), full RTL/LTR layout mirroring, and per-block Unicode bidirectional text detection for mixed-language notes.
 
 ---
 
-## Technology Stack
+## Technical Overview
 
-| Layer | Technology |
+| Layer | Implementation |
 | --- | --- |
-| Language & UI | Kotlin 2.5, Jetpack Compose, Material 3 foundation + custom `SiloTheme` design tokens |
-| Architecture | Pragmatic Clean Architecture + MVVM with unidirectional `StateFlow` |
+| Language & UI | Kotlin 2.5, Jetpack Compose (BOM `2026.12.00`), Material 3 foundation + custom `SiloTheme` tokens |
+| Architecture | Single-module Clean Architecture + MVVM with unidirectional `StateFlow` |
 | Dependency Injection | Hilt + KSP |
-| Persistence & Search | Room 2.8 (Normalized relational schema + `@Fts4` full-text search + exported schemas) |
-| Preferences | Jetpack DataStore (Preferences) |
+| Persistence & Search | Room 2.8 (normalized relational schema, exported schemas, `@Fts4` full-text search) |
+| Async & Preferences | Kotlin Coroutines & Flow, Jetpack DataStore (Preferences) |
 | Serialization | Kotlinx Serialization (versioned `BlockPayload` JSON & backup manifests) |
-| Media | Android Photo Picker (`PickVisualMedia`), Coil 3, downsampled local thumbnails |
-| SDK Levels | `minSdk = 26`, `targetSdk = 36`, `compileSdk = 37.2` |
+| Image Loading | Coil 3 (`coil-compose`) |
+| Android SDK | `minSdk = 26` (Android 8.0), `targetSdk = 36`, `compileSdk = 37.2` |
 
----
-
-## Architecture Overview
+### Architecture & Repository Structure
 
 ```text
-app/src/main/java/app/silo/notes/
-├── core/           # Bidi text direction detector, locale-aware formatters, folder cycle validator
-├── data/
-│   ├── dao/        # Transactional Room + FTS4 queries
-│   ├── database/   # SiloDatabase & explicit migration registry
-│   ├── entities/   # Normalized Note, Folder, Tag, NoteTag, NoteBlock, ImageAttachment, Fts4 entities
-│   ├── local/      # AttachmentStorageManager, SiloPreferencesRepository, SessionDraftStore, BackupAndExportManager
-│   └── repositories/ # SiloNotesRepository (transactional graph persistence & FTS synchronization)
-├── di/             # Hilt SingletonComponent bindings & providers
-├── domain/
-│   ├── model/      # Immutable domain models & InlineSpanOps range algebra
-│   └── repository/ # Repository contracts
-└── ui/
-    ├── components/ # SiloLogoMark, SiloWordmark, SiloNoteCard, OrganizationDialogs, SiloIcons
-    ├── editor/     # EditorStateReducer, EditorUndoHistory, BlockSpanVisualTransformation, NoteEditorScreen
-    ├── navigation/ # Animated capsule bottom navigation & NavHost
-    ├── screens/    # Home, Folders, Search, and Settings feature screens & ViewModels
-    └── theme/      # Centralized SiloTokens & animated SiloTheme
+Silo/
+├── app/
+│   ├── schemas/                # Exported Room database schemas
+│   └── src/
+│       ├── main/java/app/silo/notes/
+│       │   ├── core/           # Bidi direction detection, formatters, folder hierarchy validator
+│       │   ├── data/
+│       │   │   ├── dao/        # Transactional Room & FTS4 queries
+│       │   │   ├── database/   # SiloDatabase & migration registry
+│       │   │   ├── entities/   # Normalized Note, Folder, Tag, NoteBlock, ImageAttachment, FTS4 entities
+│       │   │   ├── local/      # AttachmentStorageManager, Preferences, SessionDraftStore, BackupAndExportManager
+│       │   │   └── repositories/ # SiloNotesRepository (transactional persistence & FTS sync)
+│       │   ├── di/             # Hilt SingletonComponent module
+│       │   ├── domain/
+│       │   │   ├── model/      # Immutable domain models & InlineSpanOps
+│       │   │   └── repository/ # Repository interfaces
+│       │   └── ui/
+│       │       ├── components/ # Brand mark, note cards, organization sheets & dialogs
+│       │       ├── editor/     # Pure EditorStateReducer, UndoHistory, IME toolbar, NoteEditorScreen
+│       │       ├── navigation/ # Animated capsule bottom navigation & NavHost
+│       │       ├── screens/    # Home, Folders, Search, and Settings screens & ViewModels
+│       │       └── theme/      # Centralized SiloTokens & animated SiloTheme
+│       ├── test/               # JVM unit tests & Robolectric Room/FTS/backup integration tests
+│       └── androidTest/        # Jetpack Compose UI & RTL instrumentation tests
+├── docs/screenshots/           # Verified emulator screenshots
+├── gradle/                     # Version catalog (libs.versions.toml) & Gradle wrapper
+└── build.gradle.kts
 ```
 
 ---
 
-## Build & Verification Instructions
+## Installation & Development
 
-Ensure **JDK 21** is active and `ANDROID_HOME` (or `local.properties` `sdk.dir`) points to your Android SDK installation.
+### Prerequisites
+- **JDK 21** (required for Gradle and Kotlin compilation)
+- **Android Studio** (or Android SDK command-line tools with SDK Platform `37.2` and Build Tools `36.0.0`)
+
+### Setup & Build Commands
 
 ```bash
-# Assemble debug APK
+# 1. Clone the repository
+git clone https://github.com/A67med/Silo.git
+cd Silo
+
+# 2. Open in Android Studio, or configure local.properties with your Android SDK path:
+#    sdk.dir=/path/to/Android/Sdk
+
+# 3. Build the debug APK
 ./gradlew assembleDebug
 
-# Run JVM unit & Robolectric Room/backup integration tests
+# 4. Run JVM unit and Robolectric integration tests
 ./gradlew test
 
-# Run Android Lint static analysis
+# 5. Run Android Lint static analysis
 ./gradlew lint
 
-# Run Compose instrumentation tests on a connected device or emulator
+# 6. Run Jetpack Compose UI tests on a connected Android device or emulator
 ./gradlew connectedDebugAndroidTest
 ```
+
+On Windows PowerShell, use `.\gradlew.bat` in place of `./gradlew`.
+
+---
+
+## Privacy & Security
+
+- **100% Offline-First**: Silo declares **zero** network, internet, analytics, or telemetry permissions in [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
+- **Local Data Ownership**: All notes, metadata, thumbnails, and imported images reside exclusively inside app-private local storage (`silo_notes.db` and `filesDir/attachments/`).
+- **Least-Privilege Media & Export**: Images are imported using the system Photo Picker (`PickVisualMedia`) without requesting broad storage permissions; exports and backups use Android's Storage Access Framework (SAF).
+- **Storage Security Note**: Notes are protected by Android's application sandbox and OS-level device encryption; Silo does **not** currently implement application-level database encryption at rest (e.g., SQLCipher).
+
+---
+
+## Project Information
+
+- **Application ID**: `app.silo.notes`
+- **Version**: `1.0.0` (`versionCode = 1`)
+- **Minimum SDK**: API 26 (Android 8.0)
+- **Target SDK**: API 36
+
+### Contributing
+
+Bug reports, focused improvements, and pull requests are welcome. Before opening a PR, please ensure `./gradlew assembleDebug test lint` passes cleanly and avoid introducing external network dependencies or tracking SDKs.

@@ -5,12 +5,24 @@ build/
 captures/
 .navigation/
 output.json
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
 
-# Local environment configuration
+# Local environment & signing secrets
 local.properties
 keystore.properties
+secrets.properties
+google-services.json
+.env
+.env.*
 *.jks
 *.keystore
+*.p12
+*.pem
+*.key
 
 # Android Studio / IntelliJ IDEA
 .idea/
@@ -27,7 +39,7 @@ Thumbs.db
 *.tmp
 *.swp
 
-# Private AI / editor configs
+# Private AI / local tooling configs
 .claude/
 .cursor/
 .gemini/
