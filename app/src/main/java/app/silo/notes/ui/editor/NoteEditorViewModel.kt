@@ -7,9 +7,11 @@ import androidx.lifecycle.viewModelScope
 import app.silo.notes.core.FormatUtils
 import app.silo.notes.data.local.BackupAndExportManager
 import app.silo.notes.data.local.SessionDraftStore
+import app.silo.notes.domain.model.BlockAlignment
 import app.silo.notes.domain.model.BlockType
 import app.silo.notes.domain.model.Folder
 import app.silo.notes.domain.model.ImageAttachment
+import app.silo.notes.domain.model.ImageLayoutConfig
 import app.silo.notes.domain.model.InlineSpanOps
 import app.silo.notes.domain.model.InlineStyle
 import app.silo.notes.domain.model.Tag
@@ -52,6 +54,7 @@ enum class NoteExportFormat {
 
 sealed interface EditorUiEvent {
     data object NavigateBack : EditorUiEvent
+    data class OpenNote(val noteId: String) : EditorUiEvent
     data class ShowMessage(val message: String, val isError: Boolean = false) : EditorUiEvent
 }
 
@@ -68,12 +71,18 @@ data class NoteEditorUiState(
     val isFavorite: Boolean = false,
     val isArchived: Boolean = false,
     val isTrashed: Boolean = false,
+    val isLocked: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val saveStatus: EditorSaveStatus = EditorSaveStatus.LOADING,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val activeInlineStyles: Set<InlineStyle> = emptySet(),
-    val wordCount: Int = 0
+    val wordCount: Int = 0,
+    val charCount: Int = 0,
+    val readingTimeMinutes: Int = 0,
+    val isReadingMode: Boolean = false,
+    val isFocusMode: Boolean = false
 )
 
 @HiltViewModel
@@ -134,10 +143,12 @@ class NoteEditorViewModel @Inject constructor(
                 blocks = initialBlocks,
                 focusedBlockId = if (initialTitle.isEmpty()) null else firstTextBlock?.id,
                 selectionStart = firstTextBlock?.text?.length ?: 0,
-                selectionEnd = firstTextBlock?.text?.length ?: 0
+                selectionEnd = firstTextBlock?.text?.length ?: 0,
+                externalSyncRevision = 1L
             )
             history.reset()
 
+            val (words, chars) = computeDocMetrics(doc)
             _uiState.update { state ->
                 state.copy(
                     isLoaded = true,
@@ -151,9 +162,13 @@ class NoteEditorViewModel @Inject constructor(
                     isFavorite = detail.note.isFavorite,
                     isArchived = detail.note.isArchived,
                     isTrashed = detail.note.isTrashed,
+                    isLocked = detail.note.isLocked,
+                    createdAt = detail.note.createdAt,
                     updatedAt = detail.note.updatedAt,
                     saveStatus = EditorSaveStatus.SAVED,
-                    wordCount = computeDocWordCount(doc)
+                    wordCount = words,
+                    charCount = chars,
+                    readingTimeMinutes = FormatUtils.estimateReadingTimeMinutes(words)
                 )
             }
 
@@ -180,11 +195,21 @@ class NoteEditorViewModel @Inject constructor(
                         isFavorite = detail.note.isFavorite,
                         isArchived = detail.note.isArchived,
                         isTrashed = detail.note.isTrashed,
+                        isLocked = detail.note.isLocked,
+                        createdAt = detail.note.createdAt,
                         updatedAt = maxOf(state.updatedAt, detail.note.updatedAt)
                     )
                 }
             }
         }
+    }
+
+    fun toggleReadingMode() {
+        _uiState.update { it.copy(isReadingMode = !it.isReadingMode) }
+    }
+
+    fun toggleFocusMode() {
+        _uiState.update { it.copy(isFocusMode = !it.isFocusMode) }
     }
 
     fun onTitleChange(newTitle: String) {
@@ -206,14 +231,8 @@ class NoteEditorViewModel @Inject constructor(
     fun onBlockFocusAndSelection(blockId: String, selStart: Int, selEnd: Int) {
         val current = _uiState.value.document
         val updated = EditorStateReducer.updateFocusAndSelection(current, blockId, selStart, selEnd)
-        val block = updated.focusedBlock
-        val activeStyles = if (block != null) {
-            InlineSpanOps.activeStylesAt(block.spans, updated.selectionStart, updated.selectionEnd)
-        } else {
-            emptySet()
-        }
         _uiState.update {
-            it.copy(document = updated, activeInlineStyles = activeStyles)
+            it.copy(document = updated, activeInlineStyles = computeActiveStyles(updated))
         }
     }
 
@@ -225,7 +244,9 @@ class NoteEditorViewModel @Inject constructor(
             return
         }
 
-        val willSplit = newText.contains('\n') && existingBlock.type != BlockType.IMAGE
+        val willSplit = newText.contains('\n') &&
+            existingBlock.type != BlockType.IMAGE &&
+            !existingBlock.type.allowsMultilineInsideBlock
         history.recordBeforeMutation(
             previous = current,
             isStructural = willSplit,
@@ -238,7 +259,8 @@ class NoteEditorViewModel @Inject constructor(
             newText = newText,
             newSelStart = selStart,
             newSelEnd = selEnd,
-            autoContinueLists = preferences.value.autoContinueLists
+            autoContinueLists = preferences.value.autoContinueLists,
+            markdownShortcutsEnabled = preferences.value.markdownShortcutsEnabled
         )
         commitDocumentToMemory(outcome.snapshot, immediatePersist = outcome.isStructural)
     }
@@ -267,12 +289,48 @@ class NoteEditorViewModel @Inject constructor(
         commitDocumentToMemory(updated, immediatePersist = true)
     }
 
+    fun onChangeBlockAlignment(alignment: BlockAlignment) {
+        val current = _uiState.value.document
+        val blockId = current.focusedBlockId ?: return
+        history.recordBeforeMutation(current, isStructural = true, activeBlockId = blockId)
+        val updated = EditorStateReducer.setBlockAlignment(current, blockId, alignment)
+        commitDocumentToMemory(updated, immediatePersist = true)
+    }
+
     fun onToggleInlineStyle(style: InlineStyle) {
         val current = _uiState.value.document
         val blockId = current.focusedBlockId ?: return
-        if (current.selectionStart == current.selectionEnd) return
-        history.recordBeforeMutation(current, isStructural = true, activeBlockId = blockId)
+        val isSelection = current.selectionStart != current.selectionEnd
+        if (isSelection) {
+            history.recordBeforeMutation(current, isStructural = true, activeBlockId = blockId)
+        }
         val updated = EditorStateReducer.toggleInlineStyle(current, style)
+        if (isSelection) {
+            commitDocumentToMemory(updated, immediatePersist = true)
+        } else {
+            _uiState.update {
+                it.copy(
+                    document = updated,
+                    activeInlineStyles = computeActiveStyles(updated)
+                )
+            }
+        }
+    }
+
+    fun onApplyLink(url: String, label: String?) {
+        val current = _uiState.value.document
+        val blockId = current.focusedBlockId ?: current.blocks.lastOrNull { it.type.isTextual }?.id ?: return
+        history.recordBeforeMutation(current, isStructural = true, activeBlockId = blockId)
+        val updated = EditorStateReducer.applyLink(current, url, label)
+        commitDocumentToMemory(updated, immediatePersist = true)
+    }
+
+    fun onUpdateImageLayout(blockId: String, layout: ImageLayoutConfig) {
+        val current = _uiState.value.document
+        val existing = current.blocks.firstOrNull { it.id == blockId } ?: return
+        if (existing.imageLayout == layout.normalized()) return
+        history.recordBeforeMutation(current, isStructural = true, activeBlockId = blockId)
+        val updated = EditorStateReducer.updateImageLayout(current, blockId, layout)
         commitDocumentToMemory(updated, immediatePersist = true)
     }
 
@@ -311,7 +369,7 @@ class NoteEditorViewModel @Inject constructor(
         commitDocumentToMemory(restored, immediatePersist = true)
     }
 
-    fun onImportImage(uri: Uri) {
+    fun onImportImage(uri: Uri, replaceBlockId: String? = null) {
         viewModelScope.launch {
             notesRepository.importImage(uri)
                 .onSuccess { attachment ->
@@ -319,12 +377,16 @@ class NoteEditorViewModel @Inject constructor(
                         state.copy(attachments = state.attachments + (attachment.id to attachment))
                     }
                     val current = _uiState.value.document
-                    history.recordBeforeMutation(current, isStructural = true, activeBlockId = current.focusedBlockId)
-                    val updated = EditorStateReducer.insertBlock(
-                        snapshot = current,
-                        newType = BlockType.IMAGE,
-                        attachmentId = attachment.id
-                    )
+                    history.recordBeforeMutation(current, isStructural = true, activeBlockId = replaceBlockId ?: current.focusedBlockId)
+                    val updated = if (replaceBlockId != null) {
+                        EditorStateReducer.replaceImageAttachment(current, replaceBlockId, attachment.id)
+                    } else {
+                        EditorStateReducer.insertBlock(
+                            snapshot = current,
+                            newType = BlockType.IMAGE,
+                            attachmentId = attachment.id
+                        )
+                    }
                     commitDocumentToMemory(updated, immediatePersist = true)
                 }
                 .onFailure { err ->
@@ -349,6 +411,24 @@ class NoteEditorViewModel @Inject constructor(
         val target = !_uiState.value.isFavorite
         viewModelScope.launch {
             notesRepository.setFavorite(listOf(noteId), target)
+        }
+    }
+
+    fun toggleLocked(messageOnToggle: String) {
+        val target = !_uiState.value.isLocked
+        viewModelScope.launch {
+            notesRepository.setLocked(listOf(noteId), target)
+            _events.tryEmit(EditorUiEvent.ShowMessage(messageOnToggle))
+        }
+    }
+
+    fun duplicateCurrentNote() {
+        viewModelScope.launch {
+            flushPendingSave()
+            val copyId = notesRepository.duplicateNote(noteId)
+            if (copyId != null) {
+                _events.tryEmit(EditorUiEvent.OpenNote(copyId))
+            }
         }
     }
 
@@ -401,17 +481,18 @@ class NoteEditorViewModel @Inject constructor(
         }
     }
 
-    fun createAndAssignTag(name: String, colorKey: String = "sage") {
+    fun createAndAssignTag(name: String, colorKey: String = "ember") {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            runCatching {
+            val ignored = runCatching {
                 val created = notesRepository.createOrGetTag(trimmed, colorKey)
                 val currentIds = _uiState.value.assignedTags.map { it.id }
                 if (created.id !in currentIds) {
                     notesRepository.setNoteTags(noteId, currentIds + created.id)
                 }
             }
+            ignored.getOrNull()
         }
     }
 
@@ -434,17 +515,20 @@ class NoteEditorViewModel @Inject constructor(
 
     // --- Auto-save & Lifecycle Safety ---
 
+    private fun computeActiveStyles(doc: EditorDocumentSnapshot): Set<InlineStyle> {
+        val focused = doc.focusedBlock ?: return emptySet()
+        return if (doc.selectionStart != doc.selectionEnd) {
+            InlineSpanOps.activeStylesAt(focused.spans, doc.selectionStart, doc.selectionEnd)
+        } else {
+            InlineSpanOps.activeStylesAt(focused.spans, doc.selectionStart, doc.selectionEnd) + doc.pendingTypingStyles
+        }
+    }
+
     private fun commitDocumentToMemory(
         updated: EditorDocumentSnapshot,
         immediatePersist: Boolean
     ) {
-        val focused = updated.focusedBlock
-        val activeStyles = if (focused != null) {
-            InlineSpanOps.activeStylesAt(focused.spans, updated.selectionStart, updated.selectionEnd)
-        } else {
-            emptySet()
-        }
-
+        val (words, chars) = computeDocMetrics(updated)
         hasDirtyChanges = true
         _uiState.update { state ->
             state.copy(
@@ -452,8 +536,10 @@ class NoteEditorViewModel @Inject constructor(
                 saveStatus = EditorSaveStatus.SAVING,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
-                activeInlineStyles = activeStyles,
-                wordCount = computeDocWordCount(updated)
+                activeInlineStyles = computeActiveStyles(updated),
+                wordCount = words,
+                charCount = chars,
+                readingTimeMinutes = FormatUtils.estimateReadingTimeMinutes(words)
             )
         }
 
@@ -522,14 +608,16 @@ class NoteEditorViewModel @Inject constructor(
         flushPendingSave()
     }
 
-    private fun computeDocWordCount(doc: EditorDocumentSnapshot): Int {
+    private fun computeDocMetrics(doc: EditorDocumentSnapshot): Pair<Int, Int> {
         val text = buildString {
             if (doc.title.isNotBlank()) append(doc.title).append(' ')
             doc.blocks.forEach { b ->
                 if (b.text.isNotBlank()) append(b.text).append(' ')
             }
         }
-        return FormatUtils.countWords(text)
+        val words = FormatUtils.countWords(text)
+        val chars = text.trim().length
+        return words to chars
     }
 
     companion object {

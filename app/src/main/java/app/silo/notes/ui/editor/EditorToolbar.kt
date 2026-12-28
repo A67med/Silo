@@ -1,6 +1,7 @@
 package app.silo.notes.ui.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,19 +21,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.outlined.FormatAlignRight
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.BorderColor
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FormatAlignCenter
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatItalic
 import androidx.compose.material.icons.outlined.FormatStrikethrough
 import androidx.compose.material.icons.outlined.FormatUnderlined
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,10 +58,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.silo.notes.R
+import app.silo.notes.domain.model.BlockAlignment
 import app.silo.notes.domain.model.BlockType
 import app.silo.notes.domain.model.InlineStyle
 import app.silo.notes.ui.components.SiloIcons
 import app.silo.notes.ui.components.rememberSiloHaptics
+import app.silo.notes.ui.theme.LocalSiloReducedMotion
+import app.silo.notes.ui.theme.SiloMotion
 import app.silo.notes.ui.theme.SiloTheme
 
 private enum class ToolbarTray {
@@ -67,14 +76,16 @@ private enum class ToolbarTray {
 @Composable
 fun EditorFormattingToolbar(
     focusedBlockType: BlockType?,
-    hasTextSelection: Boolean,
+    focusedAlignment: BlockAlignment,
     activeStyles: Set<InlineStyle>,
     canUndo: Boolean,
     canRedo: Boolean,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onChangeBlockType: (BlockType) -> Unit,
+    onChangeAlignment: (BlockAlignment) -> Unit,
     onToggleInlineStyle: (InlineStyle) -> Unit,
+    onInsertLinkClick: () -> Unit,
     onInsertBlock: (BlockType) -> Unit,
     onPickImage: () -> Unit,
     onMoveBlockUp: () -> Unit,
@@ -84,6 +95,8 @@ fun EditorFormattingToolbar(
 ) {
     var openTray by remember { mutableStateOf(ToolbarTray.NONE) }
     val tick = rememberSiloHaptics()
+    val reducedMotion = LocalSiloReducedMotion.current
+    val canFormatText = focusedBlockType != null && focusedBlockType.isTextual
 
     Surface(
         modifier = modifier
@@ -98,8 +111,8 @@ fun EditorFormattingToolbar(
 
             AnimatedVisibility(
                 visible = openTray == ToolbarTray.BLOCK_STYLE,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = expandVertically(SiloMotion.smoothSpring(reducedMotion)) + fadeIn(),
+                exit = shrinkVertically(SiloMotion.smoothSpring(reducedMotion)) + fadeOut()
             ) {
                 Row(
                     modifier = Modifier
@@ -118,6 +131,8 @@ fun EditorFormattingToolbar(
                         BlockType.BULLET_LIST,
                         BlockType.NUMBERED_LIST,
                         BlockType.QUOTE,
+                        BlockType.CALLOUT,
+                        BlockType.CODE_BLOCK,
                         BlockType.CAPTION
                     )
                     textTypes.forEach { type ->
@@ -138,8 +153,8 @@ fun EditorFormattingToolbar(
 
             AnimatedVisibility(
                 visible = openTray == ToolbarTray.INSERT_BLOCK,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = expandVertically(SiloMotion.smoothSpring(reducedMotion)) + fadeIn(),
+                exit = shrinkVertically(SiloMotion.smoothSpring(reducedMotion)) + fadeOut()
             ) {
                 Row(
                     modifier = Modifier
@@ -157,6 +172,8 @@ fun EditorFormattingToolbar(
                         BlockType.BULLET_LIST,
                         BlockType.NUMBERED_LIST,
                         BlockType.QUOTE,
+                        BlockType.CALLOUT,
+                        BlockType.CODE_BLOCK,
                         BlockType.DIVIDER
                     )
                     insertTypes.forEach { type ->
@@ -212,7 +229,7 @@ fun EditorFormattingToolbar(
 
                 ToolbarDivider()
 
-                // Block type pill
+                // Block type selector pill
                 val currentType = focusedBlockType ?: BlockType.BODY
                 Surface(
                     modifier = Modifier
@@ -250,7 +267,7 @@ fun EditorFormattingToolbar(
                     }
                 }
 
-                // Insert menu trigger + Quick checklist + Quick image
+                // Insert menu + Quick Checklist + Quick Image
                 ToolbarToggleButton(
                     icon = Icons.Outlined.Add,
                     contentDescription = stringResource(R.string.editor_insert_block),
@@ -288,41 +305,76 @@ fun EditorFormattingToolbar(
 
                 ToolbarDivider()
 
-                // Inline styles (apply on active text selection)
+                // Inline styles — works BOTH on selection AND as active typing mode when collapsed!
                 ToolbarToggleButton(
                     icon = Icons.Outlined.FormatBold,
                     contentDescription = stringResource(R.string.format_bold),
                     active = InlineStyle.BOLD in activeStyles,
-                    enabled = hasTextSelection,
+                    enabled = canFormatText,
                     onClick = { tick(); onToggleInlineStyle(InlineStyle.BOLD) }
                 )
                 ToolbarToggleButton(
                     icon = Icons.Outlined.FormatItalic,
                     contentDescription = stringResource(R.string.format_italic),
                     active = InlineStyle.ITALIC in activeStyles,
-                    enabled = hasTextSelection,
+                    enabled = canFormatText,
                     onClick = { tick(); onToggleInlineStyle(InlineStyle.ITALIC) }
                 )
                 ToolbarToggleButton(
                     icon = Icons.Outlined.FormatUnderlined,
                     contentDescription = stringResource(R.string.format_underline),
                     active = InlineStyle.UNDERLINE in activeStyles,
-                    enabled = hasTextSelection,
+                    enabled = canFormatText,
                     onClick = { tick(); onToggleInlineStyle(InlineStyle.UNDERLINE) }
                 )
                 ToolbarToggleButton(
                     icon = Icons.Outlined.FormatStrikethrough,
                     contentDescription = stringResource(R.string.format_strikethrough),
                     active = InlineStyle.STRIKETHROUGH in activeStyles,
-                    enabled = hasTextSelection,
+                    enabled = canFormatText,
                     onClick = { tick(); onToggleInlineStyle(InlineStyle.STRIKETHROUGH) }
+                )
+                ToolbarToggleButton(
+                    icon = Icons.Outlined.BorderColor,
+                    contentDescription = stringResource(R.string.format_highlight),
+                    active = InlineStyle.HIGHLIGHT in activeStyles,
+                    enabled = canFormatText,
+                    onClick = { tick(); onToggleInlineStyle(InlineStyle.HIGHLIGHT) }
                 )
                 ToolbarToggleButton(
                     icon = Icons.Outlined.Code,
                     contentDescription = stringResource(R.string.format_code),
                     active = InlineStyle.CODE in activeStyles,
-                    enabled = hasTextSelection,
+                    enabled = canFormatText,
                     onClick = { tick(); onToggleInlineStyle(InlineStyle.CODE) }
+                )
+                ToolbarToggleButton(
+                    icon = Icons.Outlined.Link,
+                    contentDescription = stringResource(R.string.format_link),
+                    active = InlineStyle.LINK in activeStyles,
+                    enabled = canFormatText,
+                    onClick = { tick(); onInsertLinkClick() }
+                )
+
+                ToolbarDivider()
+
+                // Paragraph alignment cycle (Start / Center / End)
+                val nextAlign = when (focusedAlignment) {
+                    BlockAlignment.START -> BlockAlignment.CENTER
+                    BlockAlignment.CENTER -> BlockAlignment.END
+                    BlockAlignment.END -> BlockAlignment.START
+                }
+                val alignIcon = when (focusedAlignment) {
+                    BlockAlignment.START -> Icons.AutoMirrored.Outlined.FormatAlignLeft
+                    BlockAlignment.CENTER -> Icons.Outlined.FormatAlignCenter
+                    BlockAlignment.END -> Icons.AutoMirrored.Outlined.FormatAlignRight
+                }
+                ToolbarToggleButton(
+                    icon = alignIcon,
+                    contentDescription = stringResource(R.string.editor_alignment),
+                    active = focusedAlignment != BlockAlignment.START,
+                    enabled = focusedBlockType != null,
+                    onClick = { tick(); onChangeAlignment(nextAlign) }
                 )
 
                 ToolbarDivider()
@@ -374,12 +426,18 @@ private fun ToolbarToggleButton(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val reducedMotion = LocalSiloReducedMotion.current
+    val bg by animateColorAsState(
+        targetValue = if (active) SiloTheme.colors.accentContainer else SiloTheme.colors.surface2,
+        animationSpec = SiloMotion.snappySpring(reducedMotion),
+        label = "ToolbarBtnBg"
+    )
     Surface(
         modifier = Modifier
             .size(38.dp)
             .clip(SiloTheme.radius.sm)
             .clickable(enabled = enabled, onClick = onClick),
-        color = if (active) SiloTheme.colors.accentContainer else SiloTheme.colors.surface2,
+        color = bg,
         shape = SiloTheme.radius.sm
     ) {
         Row(

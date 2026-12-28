@@ -1,8 +1,11 @@
 package app.silo.notes.data.local
 
 import android.content.Context
+import app.silo.notes.domain.model.BlockAlignment
 import app.silo.notes.domain.model.BlockPayload
 import app.silo.notes.domain.model.BlockType
+import app.silo.notes.domain.model.ImageCropPreset
+import app.silo.notes.domain.model.ImageLayoutConfig
 import app.silo.notes.domain.model.InlineSpan
 import app.silo.notes.domain.model.NoteBlock
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -23,7 +26,13 @@ data class DraftBlockRecord(
     val text: String,
     val spans: List<InlineSpan> = emptyList(),
     val isChecked: Boolean = false,
-    val attachmentId: String? = null
+    val attachmentId: String? = null,
+    val alignment: BlockAlignment = BlockAlignment.START,
+    val imageWidthFraction: Float = ImageLayoutConfig.DEFAULT_WIDTH_FRACTION,
+    val imageAspectRatio: Float? = null,
+    val imageAlignment: BlockAlignment = BlockAlignment.CENTER,
+    val imageLockAspectRatio: Boolean = true,
+    val imageCropPreset: ImageCropPreset = ImageCropPreset.ORIGINAL
 )
 
 @Serializable
@@ -59,6 +68,7 @@ class SessionDraftStore @Inject constructor(
                     title = title,
                     savedAt = System.currentTimeMillis(),
                     blocks = blocks.mapIndexed { idx, block ->
+                        val layout = block.imageLayout.normalized()
                         DraftBlockRecord(
                             id = block.id,
                             typeKey = block.type.storageKey,
@@ -66,7 +76,13 @@ class SessionDraftStore @Inject constructor(
                             text = block.text,
                             spans = block.spans,
                             isChecked = block.isChecked,
-                            attachmentId = block.attachmentId
+                            attachmentId = block.attachmentId,
+                            alignment = block.alignment,
+                            imageWidthFraction = layout.widthFraction,
+                            imageAspectRatio = layout.aspectRatioOverride,
+                            imageAlignment = layout.alignment,
+                            imageLockAspectRatio = layout.lockAspectRatio,
+                            imageCropPreset = layout.cropPreset
                         )
                     }
                 )
@@ -78,6 +94,7 @@ class SessionDraftStore @Inject constructor(
                     tmp.delete()
                 }
             }
+            Unit
         }
 
     suspend fun readDraftIfNewer(noteId: String, committedUpdatedAt: Long): Pair<String, List<NoteBlock>>? =
@@ -97,6 +114,14 @@ class SessionDraftStore @Inject constructor(
                             spans = rec.spans,
                             isChecked = rec.isChecked,
                             attachmentId = rec.attachmentId,
+                            alignment = rec.alignment,
+                            imageLayout = ImageLayoutConfig(
+                                widthFraction = rec.imageWidthFraction,
+                                aspectRatioOverride = rec.imageAspectRatio,
+                                alignment = rec.imageAlignment,
+                                lockAspectRatio = rec.imageLockAspectRatio,
+                                cropPreset = rec.imageCropPreset
+                            ).normalized(),
                             updatedAt = payload.savedAt
                         )
                     }
@@ -109,7 +134,8 @@ class SessionDraftStore @Inject constructor(
         }
 
     suspend fun clearDraft(noteId: String) = withContext(Dispatchers.IO) {
-        runCatching { draftFile(noteId).delete() }
+        val ignored = runCatching { draftFile(noteId).delete() }
+        ignored.getOrNull()
         Unit
     }
 }

@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -21,8 +22,8 @@ android {
         applicationId = "app.silo.notes"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -30,10 +31,32 @@ android {
         }
     }
 
+    signingConfigs {
+        val keystorePropsFile = rootProject.file("keystore.properties")
+        val envStorePath = System.getenv("SILO_KEYSTORE_PATH")
+        if (keystorePropsFile.exists() || !envStorePath.isNullOrBlank()) {
+            create("release") {
+                if (keystorePropsFile.exists()) {
+                    val props = Properties().apply { keystorePropsFile.inputStream().use(::load) }
+                    storeFile = file(props.getProperty("storeFile"))
+                    storePassword = props.getProperty("storePassword")
+                    keyAlias = props.getProperty("keyAlias")
+                    keyPassword = props.getProperty("keyPassword")
+                } else {
+                    storeFile = file(envStorePath!!)
+                    storePassword = System.getenv("SILO_KEYSTORE_PASSWORD")
+                    keyAlias = System.getenv("SILO_KEY_ALIAS")
+                    keyPassword = System.getenv("SILO_KEY_PASSWORD")
+                }
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

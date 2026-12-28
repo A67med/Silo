@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package app.silo.notes.ui.editor
 
 import androidx.compose.ui.graphics.Color
@@ -14,13 +16,15 @@ import app.silo.notes.domain.model.InlineSpan
 import app.silo.notes.domain.model.InlineStyle
 
 /**
- * Renders inline formatting ([InlineSpan]) directly inside each editable block with 1:1 offset
- * identity so cursor positions, selection handles, and mixed RTL/LTR ligatures remain exact.
+ * Renders rich inline formatting ([InlineSpan]) directly inside each editable block with strict
+ * 1:1 offset identity so cursor positions, selection handles, and Arabic/Latin ligatures remain exact.
  */
 class BlockSpanVisualTransformation(
     private val spans: List<InlineSpan>,
     private val codeBackground: Color,
     private val codeTextColor: Color,
+    private val highlightBackground: Color,
+    private val linkColor: Color,
     private val strikethroughAll: Boolean = false
 ) : VisualTransformation {
 
@@ -55,6 +59,13 @@ class BlockSpanVisualTransformation(
                     background = codeBackground,
                     color = codeTextColor
                 )
+                InlineStyle.HIGHLIGHT -> SpanStyle(
+                    background = highlightBackground
+                )
+                InlineStyle.LINK -> SpanStyle(
+                    color = linkColor,
+                    textDecoration = TextDecoration.Underline
+                )
             }
             builder.addStyle(style, start, end)
         }
@@ -68,6 +79,8 @@ class BlockSpanVisualTransformation(
         return spans == other.spans &&
             codeBackground == other.codeBackground &&
             codeTextColor == other.codeTextColor &&
+            highlightBackground == other.highlightBackground &&
+            linkColor == other.linkColor &&
             strikethroughAll == other.strikethroughAll
     }
 
@@ -75,6 +88,8 @@ class BlockSpanVisualTransformation(
         var result = spans.hashCode()
         result = 31 * result + codeBackground.hashCode()
         result = 31 * result + codeTextColor.hashCode()
+        result = 31 * result + highlightBackground.hashCode()
+        result = 31 * result + linkColor.hashCode()
         result = 31 * result + strikethroughAll.hashCode()
         return result
     }

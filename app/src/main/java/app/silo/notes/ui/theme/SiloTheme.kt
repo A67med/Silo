@@ -60,11 +60,44 @@ object SiloTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalSiloThemeMode.current
+
+    val accentPreset: SiloAccentPreset
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSiloAccentPreset.current
+
+    val cardStyle: SiloCardStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSiloCardStyle.current
+
+    val density: SiloLayoutDensity
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSiloDensity.current
+
+    val navBarStyle: SiloNavBarStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSiloNavBarStyle.current
+
+    val paragraphSpacing: SiloParagraphSpacing
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSiloParagraphSpacing.current
 }
 
 @Composable
 fun SiloTheme(
     themeMode: SiloThemeMode = SiloThemeMode.OBSIDIAN_DARK,
+    accentPreset: SiloAccentPreset = SiloAccentPreset.EMBER,
+    fontStyle: SiloFontStyle = SiloFontStyle.EDITORIAL,
+    fontScale: SiloFontScale = SiloFontScale.DEFAULT,
+    lineSpacing: SiloLineSpacing = SiloLineSpacing.COMFORTABLE,
+    paragraphSpacing: SiloParagraphSpacing = SiloParagraphSpacing.BALANCED,
+    cardStyle: SiloCardStyle = SiloCardStyle.ELEVATED,
+    density: SiloLayoutDensity = SiloLayoutDensity.COMFORTABLE,
+    navBarStyle: SiloNavBarStyle = SiloNavBarStyle.FLOATING_PILL,
     hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -79,13 +112,19 @@ fun SiloTheme(
         }.getOrDefault(false)
     }
 
-    val target = when (themeMode) {
-        SiloThemeMode.OBSIDIAN_DARK -> ObsidianDarkColors
-        SiloThemeMode.WARM_PAPER_LIGHT -> WarmPaperLightColors
-        SiloThemeMode.MIDNIGHT_SLATE -> MidnightSlateColors
+    val target = remember(themeMode, accentPreset) {
+        resolveSiloColors(themeMode, accentPreset)
     }
 
-    val duration = if (reducedMotion) 0 else 220
+    val typography = remember(fontStyle, fontScale, lineSpacing) {
+        buildSiloTypography(
+            fontStyle = fontStyle,
+            fontScale = fontScale,
+            lineSpacing = lineSpacing
+        )
+    }
+
+    val duration = if (reducedMotion) 0 else 240
     val animatedColors = SiloColorTokens(
         background = animateThemeColor(target.background, duration),
         surface1 = animateThemeColor(target.surface1, duration),
@@ -102,6 +141,7 @@ fun SiloTheme(
         onAccentContainer = animateThemeColor(target.onAccentContainer, duration),
         selectionFill = animateThemeColor(target.selectionFill, duration),
         highlightFill = animateThemeColor(target.highlightFill, duration),
+        calloutBackground = animateThemeColor(target.calloutBackground, duration),
         codeBackground = animateThemeColor(target.codeBackground, duration),
         quoteBar = animateThemeColor(target.quoteBar, duration),
         danger = animateThemeColor(target.danger, duration),
@@ -130,8 +170,13 @@ fun SiloTheme(
 
     CompositionLocalProvider(
         LocalSiloColors provides animatedColors,
-        LocalSiloTypography provides DefaultSiloTypography,
+        LocalSiloTypography provides typography,
         LocalSiloThemeMode provides themeMode,
+        LocalSiloAccentPreset provides accentPreset,
+        LocalSiloCardStyle provides cardStyle,
+        LocalSiloDensity provides density,
+        LocalSiloNavBarStyle provides navBarStyle,
+        LocalSiloParagraphSpacing provides paragraphSpacing,
         LocalSiloHapticsEnabled provides hapticsEnabled,
         LocalSiloReducedMotion provides reducedMotion,
         LocalTextSelectionColors provides selectionColors

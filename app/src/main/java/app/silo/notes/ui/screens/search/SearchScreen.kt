@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package app.silo.notes.ui.screens.search
 
 import androidx.compose.foundation.BorderStroke
@@ -37,13 +39,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.silo.notes.R
+import app.silo.notes.core.BidiTextUtils
+import app.silo.notes.core.BiometricLockHelper
 import app.silo.notes.domain.model.NotesLayoutMode
 import app.silo.notes.domain.model.SearchStatusFilter
 import app.silo.notes.ui.components.SiloEmptyState
@@ -60,6 +66,13 @@ fun SearchScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isDark = SiloTheme.mode.isDark
+    val context = LocalContext.current
+    val appLayoutDir = LocalLayoutDirection.current
+    val unlockTitle = stringResource(R.string.biometric_unlock_title)
+    val unlockSubtitle = stringResource(R.string.biometric_unlock_subtitle)
+    val cancelLabel = stringResource(R.string.action_cancel)
+    val queryDir = BidiTextUtils.resolveLayoutDirection(state.query, appLayoutDir)
+    val queryTextDir = BidiTextUtils.resolveTextDirection(state.query, queryDir)
 
     Scaffold(
         containerColor = SiloTheme.colors.background,
@@ -99,7 +112,8 @@ fun SearchScreen(
                             singleLine = true,
                             textStyle = SiloTheme.typography.bodyLarge.copy(
                                 color = SiloTheme.colors.textPrimary,
-                                textDirection = TextDirection.Content
+                                textDirection = queryTextDir,
+                                textAlign = TextAlign.Start
                             ),
                             cursorBrush = SolidColor(SiloTheme.colors.accent),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -279,7 +293,7 @@ fun SearchScreen(
                     start = SiloTheme.spacing.lg,
                     end = SiloTheme.spacing.lg,
                     top = SiloTheme.spacing.md,
-                    bottom = 112.dp
+                    bottom = 136.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
             ) {
@@ -292,6 +306,21 @@ fun SearchScreen(
                 }
 
                 items(state.results, key = { it.note.id }) { item ->
+                    val openResult: () -> Unit = {
+                        viewModel.recordAndOpenResult()
+                        if (item.note.isLocked) {
+                            BiometricLockHelper.authenticateToUnlock(
+                                context = context,
+                                title = unlockTitle,
+                                subtitle = unlockSubtitle,
+                                cancelLabel = cancelLabel,
+                                onAuthenticated = { onOpenNote(item.note.id) },
+                                onError = {}
+                            )
+                        } else {
+                            onOpenNote(item.note.id)
+                        }
+                    }
                     SiloNoteCard(
                         note = item.note,
                         layoutMode = NotesLayoutMode.LIST,
@@ -300,14 +329,9 @@ fun SearchScreen(
                         resolveFile = viewModel::resolveAttachmentFile,
                         highlightQuery = state.query,
                         overrideSnippet = item.matchedSnippet,
-                        onClick = {
-                            viewModel.recordAndOpenResult()
-                            onOpenNote(item.note.id)
-                        },
-                        onLongClick = {
-                            viewModel.recordAndOpenResult()
-                            onOpenNote(item.note.id)
-                        }
+                        onClick = openResult,
+                        onLongClick = openResult,
+                        modifier = Modifier.animateItem()
                     )
                 }
             }

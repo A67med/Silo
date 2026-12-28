@@ -14,7 +14,9 @@ import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.HorizontalRule
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.WorkOutline
@@ -45,6 +47,8 @@ object SiloIcons {
         BlockType.BULLET_LIST -> Icons.AutoMirrored.Outlined.FormatListBulleted
         BlockType.NUMBERED_LIST -> Icons.Outlined.FormatListNumbered
         BlockType.QUOTE -> Icons.Outlined.FormatQuote
+        BlockType.CALLOUT -> Icons.Outlined.Lightbulb
+        BlockType.CODE_BLOCK -> Icons.Outlined.Terminal
         BlockType.DIVIDER -> Icons.Outlined.HorizontalRule
         BlockType.IMAGE -> Icons.Outlined.Image
     }
@@ -59,6 +63,8 @@ object SiloIcons {
         BlockType.BULLET_LIST -> R.string.block_bullet
         BlockType.NUMBERED_LIST -> R.string.block_numbered
         BlockType.QUOTE -> R.string.block_quote
+        BlockType.CALLOUT -> R.string.block_callout
+        BlockType.CODE_BLOCK -> R.string.block_code_block
         BlockType.DIVIDER -> R.string.block_divider
         BlockType.IMAGE -> R.string.block_image
     }

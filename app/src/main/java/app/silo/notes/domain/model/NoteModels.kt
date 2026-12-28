@@ -26,6 +26,7 @@ data class NoteSummary(
     val isFavorite: Boolean,
     val isArchived: Boolean,
     val isTrashed: Boolean,
+    val isLocked: Boolean = false,
     val trashedAt: Long?,
     val wordCount: Int,
     val charCount: Int,
@@ -44,6 +45,13 @@ enum class NotesViewFilter {
     FAVORITES,
     ARCHIVED,
     TRASH
+}
+
+enum class NotesSortOrder {
+    UPDATED_DESC,
+    CREATED_DESC,
+    TITLE_ASC,
+    WORD_COUNT_DESC
 }
 
 enum class SearchStatusFilter {

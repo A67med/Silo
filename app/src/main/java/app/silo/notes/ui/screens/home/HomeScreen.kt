@@ -1,8 +1,12 @@
 package app.silo.notes.ui.screens.home
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,13 +32,15 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridView
@@ -46,9 +52,13 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,27 +66,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.silo.notes.R
+import app.silo.notes.core.BiometricLockHelper
 import app.silo.notes.domain.model.NoteSummary
+import app.silo.notes.domain.model.NoteTemplateId
 import app.silo.notes.domain.model.NotesLayoutMode
+import app.silo.notes.domain.model.NotesSortOrder
 import app.silo.notes.domain.model.NotesViewFilter
 import app.silo.notes.ui.components.ConfirmDestructiveDialog
 import app.silo.notes.ui.components.MoveToFolderSheet
 import app.silo.notes.ui.components.SiloEmptyState
 import app.silo.notes.ui.components.SiloNoteCard
 import app.silo.notes.ui.components.SiloWordmark
+import app.silo.notes.ui.components.TemplatePickerSheet
 import app.silo.notes.ui.components.rememberSiloHaptics
 import app.silo.notes.ui.theme.AccentSwatch
+import app.silo.notes.ui.theme.LocalSiloReducedMotion
+import app.silo.notes.ui.theme.SiloLayoutDensity
+import app.silo.notes.ui.theme.SiloMotion
 import app.silo.notes.ui.theme.SiloTheme
+import app.silo.notes.ui.theme.siloPressableScale
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -84,15 +109,58 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     initialFilter: NotesViewFilter? = null,
     onConsumedInitialFilter: () -> Unit = {},
+    quickAction: String? = null,
+    onConsumedQuickAction: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val tick = rememberSiloHaptics()
+    val isRtlUi = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var pinnedCollapsed by rememberSaveable { mutableStateOf(false) }
     var showMoveFolderSheet by rememberSaveable { mutableStateOf(false) }
+    var showTemplateSheet by rememberSaveable { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
     var showConfirmDeleteSelected by rememberSaveable { mutableStateOf(false) }
     var showConfirmEmptyTrash by rememberSaveable { mutableStateOf(false) }
+
+    val unlockTitle = stringResource(R.string.biometric_unlock_title)
+    val unlockSubtitle = stringResource(R.string.biometric_unlock_subtitle)
+    val cancelLabel = stringResource(R.string.action_cancel)
+
+    val openNoteWithLockGuard: (NoteSummary) -> Unit = { note ->
+        if (note.isLocked) {
+            BiometricLockHelper.authenticateToUnlock(
+                context = context,
+                title = unlockTitle,
+                subtitle = unlockSubtitle,
+                cancelLabel = cancelLabel,
+                onAuthenticated = { onOpenNote(note.id) },
+                onError = { err ->
+                    if (err.isNotBlank()) {
+                        coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                    }
+                }
+            )
+        } else {
+            onOpenNote(note.id)
+        }
+    }
+
+    val importMarkdownLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importMarkdownFile(uri, onOpenNote)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
 
     LaunchedEffect(initialFilter) {
         if (initialFilter != null) {
@@ -101,12 +169,36 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(quickAction) {
+        when (quickAction) {
+            "new_note" -> {
+                onConsumedQuickAction()
+                viewModel.createNewNote(isArabic = isRtlUi, onCreated = onOpenNote)
+            }
+            "new_checklist" -> {
+                onConsumedQuickAction()
+                viewModel.createNewNote(
+                    templateId = NoteTemplateId.CHECKLIST,
+                    isArabic = isRtlUi,
+                    onCreated = onOpenNote
+                )
+            }
+        }
+    }
+
     BackHandler(enabled = state.isSelectionMode) {
         viewModel.clearSelection()
     }
 
+    val gridGap = when (SiloTheme.density) {
+        SiloLayoutDensity.COMPACT -> 8.dp
+        SiloLayoutDensity.COMFORTABLE -> 12.dp
+        SiloLayoutDensity.SPACIOUS -> 16.dp
+    }
+
     Scaffold(
         containerColor = SiloTheme.colors.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Column(
                 modifier = Modifier
@@ -134,6 +226,10 @@ fun HomeScreen(
                     } else {
                         StandardHomeTopBar(
                             layoutMode = state.layoutMode,
+                            sortOrder = state.sortOrder,
+                            showSortMenu = showSortMenu,
+                            onShowSortMenuChange = { showSortMenu = it },
+                            onSelectSortOrder = { tick(); viewModel.setSortOrder(it) },
                             isTrashView = state.viewFilter == NotesViewFilter.TRASH && state.totalMatchingCount > 0,
                             onOpenSearch = onOpenSearch,
                             onToggleLayout = { tick(); viewModel.toggleLayoutMode() },
@@ -156,29 +252,60 @@ fun HomeScreen(
         },
         floatingActionButton = {
             if (!state.isSelectionMode && (state.viewFilter == NotesViewFilter.ALL || state.viewFilter == NotesViewFilter.FAVORITES)) {
-                Button(
-                    onClick = {
-                        tick()
-                        viewModel.createNewNote(onOpenNote)
-                    },
-                    modifier = Modifier.padding(bottom = 76.dp),
-                    shape = SiloTheme.radius.pill,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SiloTheme.colors.accent,
-                        contentColor = SiloTheme.colors.onAccent
-                    ),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
+                Row(
+                    modifier = Modifier.padding(bottom = 82.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(SiloTheme.iconSizes.md)
-                    )
-                    Spacer(modifier = Modifier.width(SiloTheme.spacing.sm))
-                    Text(
-                        text = stringResource(R.string.home_new_note),
-                        style = SiloTheme.typography.labelMedium
-                    )
+                    Surface(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .siloPressableScale()
+                            .clip(CircleShape)
+                            .clickable {
+                                tick()
+                                showTemplateSheet = true
+                            },
+                        shape = CircleShape,
+                        color = SiloTheme.colors.surface2,
+                        border = BorderStroke(1.dp, SiloTheme.colors.borderStrong),
+                        shadowElevation = SiloTheme.elevation.raised
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesomeMosaic,
+                                contentDescription = stringResource(R.string.templates_sheet_title),
+                                tint = SiloTheme.colors.accent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            tick()
+                            viewModel.createNewNote(isArabic = isRtlUi, onCreated = onOpenNote)
+                        },
+                        modifier = Modifier.siloPressableScale(),
+                        shape = SiloTheme.radius.pill,
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SiloTheme.colors.accent,
+                            contentColor = SiloTheme.colors.onAccent
+                        ),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(SiloTheme.iconSizes.md)
+                        )
+                        Spacer(modifier = Modifier.width(SiloTheme.spacing.sm))
+                        Text(
+                            text = stringResource(R.string.home_new_note),
+                            style = SiloTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
         }
@@ -195,7 +322,7 @@ fun HomeScreen(
                         title = stringResource(R.string.empty_notes_title),
                         body = stringResource(R.string.empty_notes_body),
                         actionLabel = stringResource(R.string.empty_notes_cta),
-                        onAction = { viewModel.createNewNote(onOpenNote) }
+                        onAction = { viewModel.createNewNote(isArabic = isRtlUi, onCreated = onOpenNote) }
                     )
                     NotesViewFilter.FAVORITES -> SiloEmptyState(
                         title = stringResource(R.string.empty_favorites_title),
@@ -221,15 +348,16 @@ fun HomeScreen(
                     start = SiloTheme.spacing.lg,
                     end = SiloTheme.spacing.lg,
                     top = SiloTheme.spacing.sm,
-                    bottom = 112.dp
+                    bottom = 136.dp
                 ),
-                horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.md),
-                verticalItemSpacing = SiloTheme.spacing.md
+                horizontalArrangement = Arrangement.spacedBy(gridGap),
+                verticalItemSpacing = gridGap
             ) {
                 if (state.pinnedNotes.isNotEmpty()) {
                     item(key = "__pinned_header__", span = StaggeredGridItemSpan.FullLine) {
                         CollapsibleSectionHeader(
                             title = stringResource(R.string.home_section_pinned),
+                            count = state.pinnedNotes.size,
                             collapsed = pinnedCollapsed,
                             onToggle = { pinnedCollapsed = !pinnedCollapsed }
                         )
@@ -240,8 +368,9 @@ fun HomeScreen(
                                 note = note,
                                 state = state,
                                 viewModel = viewModel,
-                                onOpenNote = onOpenNote,
-                                onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                                onOpenNote = openNoteWithLockGuard,
+                                onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -256,8 +385,9 @@ fun HomeScreen(
                             note = note,
                             state = state,
                             viewModel = viewModel,
-                            onOpenNote = onOpenNote,
-                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                            onOpenNote = openNoteWithLockGuard,
+                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -273,8 +403,9 @@ fun HomeScreen(
                             note = note,
                             state = state,
                             viewModel = viewModel,
-                            onOpenNote = onOpenNote,
-                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                            onOpenNote = openNoteWithLockGuard,
+                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -288,14 +419,15 @@ fun HomeScreen(
                     start = SiloTheme.spacing.lg,
                     end = SiloTheme.spacing.lg,
                     top = SiloTheme.spacing.sm,
-                    bottom = 112.dp
+                    bottom = 136.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
+                verticalArrangement = Arrangement.spacedBy(gridGap)
             ) {
                 if (state.pinnedNotes.isNotEmpty()) {
                     item(key = "__pinned_header__") {
                         CollapsibleSectionHeader(
                             title = stringResource(R.string.home_section_pinned),
+                            count = state.pinnedNotes.size,
                             collapsed = pinnedCollapsed,
                             onToggle = { pinnedCollapsed = !pinnedCollapsed }
                         )
@@ -306,8 +438,9 @@ fun HomeScreen(
                                 note = note,
                                 state = state,
                                 viewModel = viewModel,
-                                onOpenNote = onOpenNote,
-                                onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                                onOpenNote = openNoteWithLockGuard,
+                                onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -322,8 +455,9 @@ fun HomeScreen(
                             note = note,
                             state = state,
                             viewModel = viewModel,
-                            onOpenNote = onOpenNote,
-                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                            onOpenNote = openNoteWithLockGuard,
+                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -339,13 +473,26 @@ fun HomeScreen(
                             note = note,
                             state = state,
                             viewModel = viewModel,
-                            onOpenNote = onOpenNote,
-                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) }
+                            onOpenNote = openNoteWithLockGuard,
+                            onLongPress = { tick(); viewModel.toggleNoteSelection(note.id) },
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showTemplateSheet) {
+        TemplatePickerSheet(
+            onSelectTemplate = { templateId ->
+                viewModel.createNewNote(templateId = templateId, isArabic = isRtlUi, onCreated = onOpenNote)
+            },
+            onImportMarkdown = {
+                importMarkdownLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*"))
+            },
+            onDismiss = { showTemplateSheet = false }
+        )
     }
 
     if (showMoveFolderSheet) {
@@ -383,8 +530,9 @@ private fun NoteItemBound(
     note: NoteSummary,
     state: HomeUiState,
     viewModel: HomeViewModel,
-    onOpenNote: (String) -> Unit,
-    onLongPress: () -> Unit
+    onOpenNote: (NoteSummary) -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     SiloNoteCard(
         note = note,
@@ -392,17 +540,23 @@ private fun NoteItemBound(
         selectionMode = state.isSelectionMode,
         isSelected = note.id in state.selectedNoteIds,
         resolveFile = viewModel::resolveAttachmentFile,
+        showPreview = state.showNotePreviews,
         onClick = {
             if (state.isSelectionMode) viewModel.toggleNoteSelection(note.id)
-            else onOpenNote(note.id)
+            else onOpenNote(note)
         },
-        onLongClick = onLongPress
+        onLongClick = onLongPress,
+        modifier = modifier
     )
 }
 
 @Composable
 private fun StandardHomeTopBar(
     layoutMode: NotesLayoutMode,
+    sortOrder: NotesSortOrder,
+    showSortMenu: Boolean,
+    onShowSortMenuChange: (Boolean) -> Unit,
+    onSelectSortOrder: (NotesSortOrder) -> Unit,
     isTrashView: Boolean,
     onOpenSearch: () -> Unit,
     onToggleLayout: () -> Unit,
@@ -430,6 +584,39 @@ private fun StandardHomeTopBar(
                     style = SiloTheme.typography.labelMedium,
                     color = SiloTheme.colors.danger
                 )
+            }
+        }
+
+        Box {
+            IconButton(onClick = { onShowSortMenuChange(true) }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Sort,
+                    contentDescription = stringResource(R.string.home_sort_title),
+                    tint = SiloTheme.colors.textSecondary
+                )
+            }
+            DropdownMenu(
+                expanded = showSortMenu,
+                onDismissRequest = { onShowSortMenuChange(false) }
+            ) {
+                NotesSortOrder.entries.forEach { order ->
+                    val labelRes = when (order) {
+                        NotesSortOrder.UPDATED_DESC -> R.string.sort_updated
+                        NotesSortOrder.CREATED_DESC -> R.string.sort_created
+                        NotesSortOrder.TITLE_ASC -> R.string.sort_title
+                        NotesSortOrder.WORD_COUNT_DESC -> R.string.sort_word_count
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(labelRes)) },
+                        trailingIcon = if (sortOrder == order) {
+                            { Icon(Icons.Outlined.Check, null, tint = SiloTheme.colors.accent) }
+                        } else null,
+                        onClick = {
+                            onShowSortMenuChange(false)
+                            onSelectSortOrder(order)
+                        }
+                    )
+                }
             }
         }
 
@@ -606,19 +793,29 @@ fun SiloFilterPill(
     onClick: () -> Unit,
     dotColor: androidx.compose.ui.graphics.Color? = null
 ) {
+    val reducedMotion = LocalSiloReducedMotion.current
+    val bg by animateColorAsState(
+        targetValue = if (selected) SiloTheme.colors.accentContainer else SiloTheme.colors.surface1,
+        animationSpec = SiloMotion.snappySpring(reducedMotion),
+        label = "PillBg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) SiloTheme.colors.accent else SiloTheme.colors.borderSubtle,
+        animationSpec = SiloMotion.snappySpring(reducedMotion),
+        label = "PillBorder"
+    )
+
     Surface(
         modifier = Modifier
+            .siloPressableScale(pressedScale = 0.96f)
             .clip(SiloTheme.radius.pill)
             .clickable(onClick = onClick),
         shape = SiloTheme.radius.pill,
-        color = if (selected) SiloTheme.colors.accentContainer else SiloTheme.colors.surface1,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) SiloTheme.colors.accent else SiloTheme.colors.borderSubtle
-        )
+        color = bg,
+        border = BorderStroke(width = 1.dp, color = border)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -642,9 +839,17 @@ fun SiloFilterPill(
 @Composable
 private fun CollapsibleSectionHeader(
     title: String,
+    count: Int,
     collapsed: Boolean,
     onToggle: () -> Unit
 ) {
+    val reducedMotion = LocalSiloReducedMotion.current
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (collapsed) 0f else 180f,
+        animationSpec = SiloMotion.snappySpring(reducedMotion),
+        label = "PinnedChevron"
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -654,16 +859,28 @@ private fun CollapsibleSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = title,
-            style = SiloTheme.typography.labelMedium,
-            color = SiloTheme.colors.textSecondary
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = title,
+                style = SiloTheme.typography.labelMedium,
+                color = SiloTheme.colors.textSecondary
+            )
+            Text(
+                text = "($count)",
+                style = SiloTheme.typography.labelSmall,
+                color = SiloTheme.colors.textMuted
+            )
+        }
         Icon(
-            imageVector = if (collapsed) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+            imageVector = Icons.Outlined.ExpandMore,
             contentDescription = null,
             tint = SiloTheme.colors.textMuted,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier
+                .size(18.dp)
+                .graphicsLayer { rotationZ = chevronRotation }
         )
     }
 }

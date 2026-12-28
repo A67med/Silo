@@ -14,3 +14,5 @@
 -keepclasseswithmembers class app.silo.notes.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keepclassmembers enum app.silo.notes.domain.model.** { *; }
+-keepclassmembers enum app.silo.notes.ui.theme.** { *; }

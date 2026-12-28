@@ -23,7 +23,7 @@ import app.silo.notes.data.entities.TagEntity
         NoteTagCrossRef::class,
         NoteSearchFtsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class SiloDatabase : RoomDatabase() {
@@ -33,19 +33,22 @@ abstract class SiloDatabase : RoomDatabase() {
         const val DATABASE_NAME = "silo_notes.db"
 
         /**
-         * Explicit non-destructive migration registry. Every future schema revision MUST append
-         * a verified [Migration] here rather than enabling destructive fallback.
+         * Non-destructive migration from v1.0.0 (schema v1) to v2.0.0 (schema v2):
+         * Adds the `is_locked` privacy flag to `notes` while preserving all user notes,
+         * blocks, attachments, folders, tags, and FTS search index rows intact.
          */
-        val ALL_MIGRATIONS: Array<Migration> = emptyArray()
-
-        /**
-         * Example non-destructive migration helper kept under unit test coverage to verify
-         * Room migration safety invariants when evolving schema versions.
-         */
-        val NO_OP_1_TO_2_PREVIEW = object : Migration(1, 2) {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Non-destructive placeholder verifying preservation of user notes during upgrades.
+                db.execSQL("ALTER TABLE notes ADD COLUMN is_locked INTEGER NOT NULL DEFAULT 0")
             }
         }
+
+        /**
+         * Explicit non-destructive migration registry. Every schema revision appends a verified
+         * [Migration] here; destructive fallback is never enabled.
+         */
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2
+        )
     }
 }

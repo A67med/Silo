@@ -1,6 +1,8 @@
 package app.silo.notes.ui.editor
 
+import app.silo.notes.domain.model.BlockAlignment
 import app.silo.notes.domain.model.BlockType
+import app.silo.notes.domain.model.ImageLayoutConfig
 import app.silo.notes.domain.model.InlineSpan
 import app.silo.notes.domain.model.InlineSpanOps
 import app.silo.notes.domain.model.InlineStyle
@@ -13,7 +15,9 @@ data class EditableBlockState(
     val text: String = "",
     val spans: List<InlineSpan> = emptyList(),
     val isChecked: Boolean = false,
-    val attachmentId: String? = null
+    val attachmentId: String? = null,
+    val alignment: BlockAlignment = BlockAlignment.START,
+    val imageLayout: ImageLayoutConfig = ImageLayoutConfig()
 ) {
     fun toDomain(noteId: String, position: Int): NoteBlock = NoteBlock(
         id = id,
@@ -23,7 +27,9 @@ data class EditableBlockState(
         text = text,
         spans = InlineSpanOps.normalize(spans, text.length),
         isChecked = isChecked,
-        attachmentId = attachmentId
+        attachmentId = attachmentId,
+        alignment = alignment,
+        imageLayout = imageLayout.normalized()
     )
 
     companion object {
@@ -33,7 +39,9 @@ data class EditableBlockState(
             text = block.text,
             spans = InlineSpanOps.normalize(block.spans, block.text.length),
             isChecked = block.isChecked,
-            attachmentId = block.attachmentId
+            attachmentId = block.attachmentId,
+            alignment = block.alignment,
+            imageLayout = block.imageLayout.normalized()
         )
     }
 }
@@ -46,7 +54,14 @@ data class EditorDocumentSnapshot(
     val focusedBlockId: String? = null,
     val selectionStart: Int = 0,
     val selectionEnd: Int = 0,
-    val focusRequestToken: Long = 0L
+    val focusRequestToken: Long = 0L,
+    /**
+     * Incremented ONLY when an external or structural change alters text/selection outside of
+     * normal IME typing (e.g. undo, redo, split, merge, markdown shortcut, initial load).
+     * UI text fields observe this token so active Arabic/Latin IME composition is never clobbered.
+     */
+    val externalSyncRevision: Long = 0L,
+    val pendingTypingStyles: Set<InlineStyle> = emptySet()
 ) {
     val focusedBlock: EditableBlockState?
         get() = focusedBlockId?.let { id -> blocks.firstOrNull { it.id == id } }
@@ -58,7 +73,7 @@ data class MutationOutcome(
 )
 
 /**
- * Pure, deterministic state reducer for Silo's block-based editor.
+ * Pure, deterministic state reducer for Silo 2.0's rich block-based editor.
  */
 object EditorStateReducer {
 
@@ -73,15 +88,21 @@ object EditorStateReducer {
     ): EditorDocumentSnapshot {
         val block = blockId?.let { id -> snapshot.blocks.firstOrNull { it.id == id } }
         val maxLen = block?.text?.length ?: 0
+        val movedToDifferentBlock = blockId != snapshot.focusedBlockId
+        val clampedStart = selStart.coerceIn(0, maxLen)
+        val clampedEnd = selEnd.coerceIn(0, maxLen)
+        val nextPending = if (movedToDifferentBlock) emptySet() else snapshot.pendingTypingStyles
         return snapshot.copy(
             focusedBlockId = blockId,
-            selectionStart = selStart.coerceIn(0, maxLen),
-            selectionEnd = selEnd.coerceIn(0, maxLen)
+            selectionStart = clampedStart,
+            selectionEnd = clampedEnd,
+            pendingTypingStyles = nextPending
         )
     }
 
     /**
-     * Handles text edits, Enter splits, empty-list exits, and multi-line clipboard pastes inside [blockId].
+     * Handles text edits, live Markdown shortcuts, Enter splits, empty-list exits, multiline code
+     * blocks, and multi-line clipboard pastes inside [blockId].
      */
     fun applyTextChange(
         snapshot: EditorDocumentSnapshot,
@@ -90,6 +111,7 @@ object EditorStateReducer {
         newSelStart: Int,
         newSelEnd: Int,
         autoContinueLists: Boolean = true,
+        markdownShortcutsEnabled: Boolean = true,
         idGenerator: () -> String = { UUID.randomUUID().toString() }
     ): MutationOutcome {
         val index = snapshot.blocks.indexOfFirst { it.id == blockId }
@@ -112,8 +134,78 @@ object EditorStateReducer {
             )
         }
 
+        // Code blocks keep newlines internally without splitting into separate blocks
+        if (current.type.allowsMultilineInsideBlock) {
+            val normalized = newText.replace("\r\n", "\n")
+            val updatedBlocks = snapshot.blocks.toMutableList()
+            updatedBlocks[index] = current.copy(text = normalized, spans = emptyList())
+            return MutationOutcome(
+                snapshot = snapshot.copy(
+                    blocks = updatedBlocks,
+                    focusedBlockId = blockId,
+                    selectionStart = newSelStart.coerceIn(0, normalized.length),
+                    selectionEnd = newSelEnd.coerceIn(0, normalized.length)
+                ),
+                isStructural = false
+            )
+        }
+
+        // Markdown live prefix shortcuts on BODY blocks (e.g., "# ", "- ", "[] ", "> ", "```")
+        if (markdownShortcutsEnabled && current.type == BlockType.BODY && !newText.contains('\n')) {
+            val shortcutMatch = matchMarkdownShortcut(newText)
+            if (shortcutMatch != null && newText.length > current.text.length) {
+                val (targetType, remainderText, checked) = shortcutMatch
+                val updatedBlocks = snapshot.blocks.toMutableList()
+                if (targetType == BlockType.DIVIDER) {
+                    updatedBlocks[index] = current.copy(
+                        type = BlockType.DIVIDER,
+                        text = "",
+                        spans = emptyList(),
+                        isChecked = false
+                    )
+                    val trailingId = idGenerator()
+                    updatedBlocks.add(index + 1, EditableBlockState(id = trailingId, type = BlockType.BODY))
+                    return MutationOutcome(
+                        snapshot = snapshot.copy(
+                            blocks = updatedBlocks,
+                            focusedBlockId = trailingId,
+                            selectionStart = 0,
+                            selectionEnd = 0,
+                            focusRequestToken = snapshot.focusRequestToken + 1,
+                            externalSyncRevision = snapshot.externalSyncRevision + 1,
+                            pendingTypingStyles = emptySet()
+                        ),
+                        isStructural = true
+                    )
+                }
+                updatedBlocks[index] = current.copy(
+                    type = targetType,
+                    text = remainderText,
+                    spans = emptyList(),
+                    isChecked = checked
+                )
+                return MutationOutcome(
+                    snapshot = snapshot.copy(
+                        blocks = updatedBlocks,
+                        focusedBlockId = blockId,
+                        selectionStart = remainderText.length,
+                        selectionEnd = remainderText.length,
+                        focusRequestToken = snapshot.focusRequestToken + 1,
+                        externalSyncRevision = snapshot.externalSyncRevision + 1,
+                        pendingTypingStyles = emptySet()
+                    ),
+                    isStructural = true
+                )
+            }
+        }
+
         if (!newText.contains('\n')) {
-            val updatedSpans = InlineSpanOps.adjustForTextEdit(current.spans, current.text, newText)
+            val updatedSpans = InlineSpanOps.adjustForTextEdit(
+                spans = current.spans,
+                oldText = current.text,
+                newText = newText,
+                pendingTypingStyles = snapshot.pendingTypingStyles
+            )
             val updatedBlocks = snapshot.blocks.toMutableList()
             updatedBlocks[index] = current.copy(text = newText, spans = updatedSpans)
             return MutationOutcome(
@@ -132,8 +224,8 @@ object EditorStateReducer {
 
         // Single Enter key press
         if (segments.size == 2 && current.text.length + 1 >= normalizedNewlines.length) {
-            // Pressing Enter on an empty list item or quote exits back to Body
-            if (current.text.isEmpty() && (current.type.isListLike || current.type == BlockType.QUOTE)) {
+            // Pressing Enter on an empty list item, quote, or callout exits back to Body
+            if (current.text.isEmpty() && (current.type.isListLike || current.type == BlockType.QUOTE || current.type == BlockType.CALLOUT)) {
                 val updatedBlocks = snapshot.blocks.toMutableList()
                 updatedBlocks[index] = current.copy(
                     type = BlockType.BODY,
@@ -147,7 +239,9 @@ object EditorStateReducer {
                         focusedBlockId = current.id,
                         selectionStart = 0,
                         selectionEnd = 0,
-                        focusRequestToken = snapshot.focusRequestToken + 1
+                        focusRequestToken = snapshot.focusRequestToken + 1,
+                        externalSyncRevision = snapshot.externalSyncRevision + 1,
+                        pendingTypingStyles = emptySet()
                     ),
                     isStructural = true
                 )
@@ -157,15 +251,14 @@ object EditorStateReducer {
             val adjustedSpans = InlineSpanOps.adjustForTextEdit(current.spans, current.text, normalizedNewlines)
             val beforeSpans = adjustedSpans.mapNotNull { span ->
                 if (span.start < splitOffset) {
-                    InlineSpan(span.start, minOf(span.end, splitOffset), span.style)
+                    span.copy(start = span.start, end = minOf(span.end, splitOffset))
                 } else null
             }
             val afterSpans = adjustedSpans.mapNotNull { span ->
                 if (span.end > splitOffset + 1) {
-                    InlineSpan(
+                    span.copy(
                         start = maxOf(0, span.start - (splitOffset + 1)),
-                        end = span.end - (splitOffset + 1),
-                        style = span.style
+                        end = span.end - (splitOffset + 1)
                     )
                 } else null
             }
@@ -184,7 +277,8 @@ object EditorStateReducer {
                 type = nextType,
                 text = segments[1],
                 spans = InlineSpanOps.normalize(afterSpans, segments[1].length),
-                isChecked = false
+                isChecked = false,
+                alignment = current.alignment
             )
 
             val updatedBlocks = snapshot.blocks.toMutableList()
@@ -196,7 +290,9 @@ object EditorStateReducer {
                     focusedBlockId = nextId,
                     selectionStart = 0,
                     selectionEnd = 0,
-                    focusRequestToken = snapshot.focusRequestToken + 1
+                    focusRequestToken = snapshot.focusRequestToken + 1,
+                    externalSyncRevision = snapshot.externalSyncRevision + 1,
+                    pendingTypingStyles = emptySet()
                 ),
                 isStructural = true
             )
@@ -216,7 +312,11 @@ object EditorStateReducer {
 
         for (i in 1 until segments.size) {
             val rawLine = segments[i]
-            val parsed = parsePastedLine(rawLine, fallbackType = if (current.type.isListLike && autoContinueLists) current.type else BlockType.BODY, idGenerator = idGenerator)
+            val parsed = parsePastedLine(
+                line = rawLine,
+                fallbackType = if (current.type.isListLike && autoContinueLists) current.type else BlockType.BODY,
+                idGenerator = idGenerator
+            )
             updatedBlocks.add(insertPos, parsed)
             insertPos++
             if (parsed.type.isTextual) {
@@ -231,10 +331,27 @@ object EditorStateReducer {
                 focusedBlockId = lastFocusedId,
                 selectionStart = lastCursor,
                 selectionEnd = lastCursor,
-                focusRequestToken = snapshot.focusRequestToken + 1
+                focusRequestToken = snapshot.focusRequestToken + 1,
+                externalSyncRevision = snapshot.externalSyncRevision + 1,
+                pendingTypingStyles = emptySet()
             ),
             isStructural = true
         )
+    }
+
+    private fun matchMarkdownShortcut(text: String): Triple<BlockType, String, Boolean>? = when {
+        text == "# " -> Triple(BlockType.HEADING_1, "", false)
+        text == "## " -> Triple(BlockType.HEADING_2, "", false)
+        text == "### " -> Triple(BlockType.HEADING_3, "", false)
+        text == "- " || text == "* " -> Triple(BlockType.BULLET_LIST, "", false)
+        text == "1. " -> Triple(BlockType.NUMBERED_LIST, "", false)
+        text == "[] " || text == "[ ] " -> Triple(BlockType.CHECKLIST, "", false)
+        text.equals("[x] ", ignoreCase = true) -> Triple(BlockType.CHECKLIST, "", true)
+        text == "> " -> Triple(BlockType.QUOTE, "", false)
+        text == "! " -> Triple(BlockType.CALLOUT, "", false)
+        text == "```" -> Triple(BlockType.CODE_BLOCK, "", false)
+        text == "---" -> Triple(BlockType.DIVIDER, "", false)
+        else -> null
     }
 
     private fun parsePastedLine(
@@ -292,7 +409,8 @@ object EditorStateReducer {
                     focusedBlockId = current.id,
                     selectionStart = 0,
                     selectionEnd = 0,
-                    focusRequestToken = snapshot.focusRequestToken + 1
+                    focusRequestToken = snapshot.focusRequestToken + 1,
+                    externalSyncRevision = snapshot.externalSyncRevision + 1
                 ),
                 isStructural = true
             )
@@ -322,7 +440,8 @@ object EditorStateReducer {
                     focusedBlockId = previous.id,
                     selectionStart = joinOffset,
                     selectionEnd = joinOffset,
-                    focusRequestToken = snapshot.focusRequestToken + 1
+                    focusRequestToken = snapshot.focusRequestToken + 1,
+                    externalSyncRevision = snapshot.externalSyncRevision + 1
                 ),
                 isStructural = true
             )
@@ -337,7 +456,8 @@ object EditorStateReducer {
                     focusedBlockId = current.id,
                     selectionStart = 0,
                     selectionEnd = 0,
-                    focusRequestToken = snapshot.focusRequestToken + 1
+                    focusRequestToken = snapshot.focusRequestToken + 1,
+                    externalSyncRevision = snapshot.externalSyncRevision + 1
                 ),
                 isStructural = true
             )
@@ -351,7 +471,8 @@ object EditorStateReducer {
                     focusedBlockId = previous.id,
                     selectionStart = previous.text.length,
                     selectionEnd = previous.text.length,
-                    focusRequestToken = snapshot.focusRequestToken + 1
+                    focusRequestToken = snapshot.focusRequestToken + 1,
+                    externalSyncRevision = snapshot.externalSyncRevision + 1
                 ),
                 isStructural = true
             )
@@ -383,6 +504,54 @@ object EditorStateReducer {
         )
     }
 
+    fun setBlockAlignment(
+        snapshot: EditorDocumentSnapshot,
+        blockId: String,
+        alignment: BlockAlignment
+    ): EditorDocumentSnapshot {
+        val index = snapshot.blocks.indexOfFirst { it.id == blockId }
+        if (index < 0) return snapshot
+        val current = snapshot.blocks[index]
+        val updated = snapshot.blocks.toMutableList()
+        updated[index] = if (current.type == BlockType.IMAGE) {
+            current.copy(imageLayout = current.imageLayout.copy(alignment = alignment).normalized())
+        } else {
+            current.copy(alignment = alignment)
+        }
+        return snapshot.copy(blocks = updated)
+    }
+
+    fun updateImageLayout(
+        snapshot: EditorDocumentSnapshot,
+        blockId: String,
+        imageLayout: ImageLayoutConfig
+    ): EditorDocumentSnapshot {
+        val index = snapshot.blocks.indexOfFirst { it.id == blockId }
+        if (index < 0) return snapshot
+        val current = snapshot.blocks[index]
+        if (current.type != BlockType.IMAGE) return snapshot
+        val updated = snapshot.blocks.toMutableList()
+        updated[index] = current.copy(imageLayout = imageLayout.normalized())
+        return snapshot.copy(blocks = updated)
+    }
+
+    fun replaceImageAttachment(
+        snapshot: EditorDocumentSnapshot,
+        blockId: String,
+        newAttachmentId: String
+    ): EditorDocumentSnapshot {
+        val index = snapshot.blocks.indexOfFirst { it.id == blockId }
+        if (index < 0) return snapshot
+        val current = snapshot.blocks[index]
+        if (current.type != BlockType.IMAGE) return snapshot
+        val updated = snapshot.blocks.toMutableList()
+        updated[index] = current.copy(
+            attachmentId = newAttachmentId,
+            imageLayout = current.imageLayout.copy(aspectRatioOverride = null).normalized()
+        )
+        return snapshot.copy(blocks = updated)
+    }
+
     fun toggleChecklist(
         snapshot: EditorDocumentSnapshot,
         blockId: String
@@ -406,6 +575,15 @@ object EditorStateReducer {
         val current = snapshot.blocks[index]
         if (!current.type.isTextual) return snapshot
 
+        if (snapshot.selectionStart == snapshot.selectionEnd) {
+            val nextPending = if (style in snapshot.pendingTypingStyles) {
+                snapshot.pendingTypingStyles - style
+            } else {
+                snapshot.pendingTypingStyles + style
+            }
+            return snapshot.copy(pendingTypingStyles = nextPending)
+        }
+
         val newSpans = InlineSpanOps.toggleStyle(
             spans = current.spans,
             textLength = current.text.length,
@@ -416,6 +594,53 @@ object EditorStateReducer {
         val updated = snapshot.blocks.toMutableList()
         updated[index] = current.copy(spans = newSpans)
         return snapshot.copy(blocks = updated)
+    }
+
+    fun applyLink(
+        snapshot: EditorDocumentSnapshot,
+        url: String,
+        labelFallback: String? = null
+    ): EditorDocumentSnapshot {
+        val cleanUrl = url.trim()
+        if (cleanUrl.isEmpty()) return snapshot
+        val blockId = snapshot.focusedBlockId ?: snapshot.blocks.lastOrNull { it.type.isTextual }?.id ?: return snapshot
+        val index = snapshot.blocks.indexOfFirst { it.id == blockId }
+        if (index < 0) return snapshot
+        val current = snapshot.blocks[index]
+        if (!current.type.isTextual) return snapshot
+
+        val updated = snapshot.blocks.toMutableList()
+        if (snapshot.selectionStart != snapshot.selectionEnd) {
+            val newSpans = InlineSpanOps.toggleStyle(
+                spans = current.spans,
+                textLength = current.text.length,
+                selStart = snapshot.selectionStart,
+                selEnd = snapshot.selectionEnd,
+                style = InlineStyle.LINK,
+                linkUrl = cleanUrl
+            )
+            updated[index] = current.copy(spans = newSpans)
+            return snapshot.copy(blocks = updated)
+        } else {
+            val linkText = labelFallback?.trim()?.takeIf { it.isNotEmpty() } ?: cleanUrl
+            val insertAt = snapshot.selectionStart.coerceIn(0, current.text.length)
+            val newText = current.text.substring(0, insertAt) + linkText + current.text.substring(insertAt)
+            val adjustedSpans = InlineSpanOps.adjustForTextEdit(current.spans, current.text, newText)
+            val withLink = InlineSpanOps.normalize(
+                adjustedSpans + InlineSpan(insertAt, insertAt + linkText.length, InlineStyle.LINK, linkUrl = cleanUrl),
+                newText.length
+            )
+            updated[index] = current.copy(text = newText, spans = withLink)
+            val cursor = insertAt + linkText.length
+            return snapshot.copy(
+                blocks = updated,
+                focusedBlockId = blockId,
+                selectionStart = cursor,
+                selectionEnd = cursor,
+                focusRequestToken = snapshot.focusRequestToken + 1,
+                externalSyncRevision = snapshot.externalSyncRevision + 1
+            )
+        }
     }
 
     fun insertBlock(
@@ -459,9 +684,9 @@ object EditorStateReducer {
             if (nextBlock == null || !nextBlock.type.isTextual) {
                 val trailingBody = EditableBlockState(id = idGenerator(), type = BlockType.BODY)
                 updated.add(insertedIndex + 1, trailingBody)
-                focusTargetId = trailingBody.id
+                focusTargetId = if (newType == BlockType.IMAGE) newBlockId else trailingBody.id
             } else {
-                focusTargetId = nextBlock.id
+                focusTargetId = if (newType == BlockType.IMAGE) newBlockId else nextBlock.id
             }
         }
 
@@ -470,7 +695,9 @@ object EditorStateReducer {
             focusedBlockId = focusTargetId,
             selectionStart = 0,
             selectionEnd = 0,
-            focusRequestToken = snapshot.focusRequestToken + 1
+            focusRequestToken = snapshot.focusRequestToken + 1,
+            externalSyncRevision = snapshot.externalSyncRevision + 1,
+            pendingTypingStyles = emptySet()
         )
     }
 
@@ -509,7 +736,8 @@ object EditorStateReducer {
                 focusedBlockId = freshId,
                 selectionStart = 0,
                 selectionEnd = 0,
-                focusRequestToken = snapshot.focusRequestToken + 1
+                focusRequestToken = snapshot.focusRequestToken + 1,
+                externalSyncRevision = snapshot.externalSyncRevision + 1
             )
         }
 
@@ -522,7 +750,8 @@ object EditorStateReducer {
             focusedBlockId = focusBlock.id,
             selectionStart = focusBlock.text.length,
             selectionEnd = focusBlock.text.length,
-            focusRequestToken = snapshot.focusRequestToken + 1
+            focusRequestToken = snapshot.focusRequestToken + 1,
+            externalSyncRevision = snapshot.externalSyncRevision + 1
         )
     }
 
@@ -584,7 +813,10 @@ class EditorUndoHistory(
         if (redoStack.size >= maxDepth) redoStack.removeFirst()
         redoStack.addLast(current)
         lastCoalescedBlockId = null
-        return target.copy(focusRequestToken = current.focusRequestToken + 1)
+        return target.copy(
+            focusRequestToken = current.focusRequestToken + 1,
+            externalSyncRevision = current.externalSyncRevision + 1
+        )
     }
 
     fun redo(current: EditorDocumentSnapshot): EditorDocumentSnapshot? {
@@ -593,6 +825,9 @@ class EditorUndoHistory(
         if (undoStack.size >= maxDepth) undoStack.removeFirst()
         undoStack.addLast(current)
         lastCoalescedBlockId = null
-        return target.copy(focusRequestToken = current.focusRequestToken + 1)
+        return target.copy(
+            focusRequestToken = current.focusRequestToken + 1,
+            externalSyncRevision = current.externalSyncRevision + 1
+        )
     }
 }

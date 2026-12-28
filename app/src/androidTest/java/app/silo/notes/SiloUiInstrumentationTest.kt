@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.silo.notes.ui.components.SiloEmptyState
+import app.silo.notes.ui.theme.SiloAccentPreset
 import app.silo.notes.ui.theme.SiloTheme
 import app.silo.notes.ui.theme.SiloThemeMode
 import org.junit.Rule
@@ -30,7 +31,7 @@ class SiloUiInstrumentationTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun bottomNavigation_noteCreation_editorInteractions_themeSwitching_andSelection_workEndToEnd() {
+    fun bottomNavigation_noteCreation_arabicRtlEditing_themeSwitching_andSelection_workEndToEnd() {
         val ctx = composeRule.activity
 
         // 1. Navigate across Folders, Search, Settings, and back to Notes
@@ -43,12 +44,12 @@ class SiloUiInstrumentationTest {
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.nav_settings)).performClick()
         composeRule.onNodeWithText(ctx.getString(R.string.settings_section_appearance)).assertIsDisplayed()
 
-        // Switch across all three curated themes
+        // Switch across Silo 2.0 curated themes including OLED Black and Warm Alabaster
+        composeRule.onNodeWithText(ctx.getString(R.string.theme_oled)).performClick()
         composeRule.onNodeWithText(ctx.getString(R.string.theme_warm_paper)).performClick()
-        composeRule.onNodeWithText(ctx.getString(R.string.theme_midnight_slate)).performClick()
         composeRule.onNodeWithText(ctx.getString(R.string.theme_obsidian)).performClick()
 
-        // 2. Return to Notes tab, create a new note, wait for async Room creation/load, edit title, and navigate back
+        // 2. Return to Notes tab, create a new note, edit mixed Arabic & English title, and navigate back
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.nav_notes)).performClick()
         composeRule.onNodeWithText(ctx.getString(R.string.home_new_note)).performClick()
 
@@ -58,16 +59,16 @@ class SiloUiInstrumentationTest {
 
         composeRule.onNodeWithTag("editor_title_field")
             .performClick()
-            .performTextInput("Silo Field Note")
+            .performTextInput("ملاحظات Silo 2.0")
 
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.action_back)).performClick()
 
-        // 3. Verify persisted note appears in Home overview and supports long-press selection mode
+        // 3. Verify persisted bilingual note appears in Home overview and supports long-press selection mode
         composeRule.waitUntil(timeoutMillis = 8_000L) {
-            composeRule.onAllNodesWithText("Silo Field Note").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("ملاحظات Silo 2.0").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Silo Field Note").assertIsDisplayed()
-        composeRule.onNodeWithText("Silo Field Note").performTouchInput { longClick() }
+        composeRule.onNodeWithText("ملاحظات Silo 2.0").assertIsDisplayed()
+        composeRule.onNodeWithText("ملاحظات Silo 2.0").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.home_clear_selection)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.home_clear_selection)).performClick()
     }
@@ -80,18 +81,21 @@ class SiloRtlAndThemeRenderTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun arabicRtlLayout_andAllThreeCuratedThemes_renderCleanly() {
+    fun arabicRtlLayout_andSilo2Themes_renderCleanly() {
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                SiloTheme(themeMode = SiloThemeMode.WARM_PAPER_LIGHT) {
+                SiloTheme(
+                    themeMode = SiloThemeMode.SEPIA_PARCHMENT,
+                    accentPreset = SiloAccentPreset.EMBER
+                ) {
                     SiloEmptyState(
                         title = "مساحة هادئة لأفكارك",
-                        body = "أفكارك، في مكان واحد."
+                        body = "احفظ أفكارك، في مكان واحد."
                     )
                 }
             }
         }
         composeRule.onNodeWithText("مساحة هادئة لأفكارك").assertIsDisplayed()
-        composeRule.onNodeWithText("أفكارك، في مكان واحد.").assertIsDisplayed()
+        composeRule.onNodeWithText("احفظ أفكارك، في مكان واحد.").assertIsDisplayed()
     }
 }

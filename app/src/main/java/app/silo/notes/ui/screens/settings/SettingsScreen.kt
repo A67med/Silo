@@ -24,12 +24,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -59,16 +61,29 @@ import app.silo.notes.R
 import app.silo.notes.core.FormatUtils
 import app.silo.notes.data.local.BackupRestoreMode
 import app.silo.notes.domain.model.AppLanguage
+import app.silo.notes.domain.model.NoteTemplateId
 import app.silo.notes.domain.model.NotesLayoutMode
 import app.silo.notes.ui.components.MoveToFolderSheet
 import app.silo.notes.ui.components.SiloLogoMark
 import app.silo.notes.ui.components.rememberSiloHaptics
 import app.silo.notes.ui.screens.home.SiloFilterPill
 import app.silo.notes.ui.theme.MidnightSlateColors
+import app.silo.notes.ui.theme.NordicMistLightColors
 import app.silo.notes.ui.theme.ObsidianDarkColors
+import app.silo.notes.ui.theme.OledBlackColors
+import app.silo.notes.ui.theme.SepiaParchmentColors
+import app.silo.notes.ui.theme.SiloAccentPreset
+import app.silo.notes.ui.theme.SiloCardStyle
+import app.silo.notes.ui.theme.SiloFontScale
+import app.silo.notes.ui.theme.SiloFontStyle
+import app.silo.notes.ui.theme.SiloLayoutDensity
+import app.silo.notes.ui.theme.SiloLineSpacing
+import app.silo.notes.ui.theme.SiloNavBarStyle
+import app.silo.notes.ui.theme.SiloParagraphSpacing
 import app.silo.notes.ui.theme.SiloTheme
 import app.silo.notes.ui.theme.SiloThemeMode
 import app.silo.notes.ui.theme.WarmPaperLightColors
+import app.silo.notes.ui.theme.siloPressableScale
 import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,6 +122,9 @@ fun SettingsScreen(
         if (uri != null) viewModel.inspectBackupForRestore(uri)
     }
 
+    val prefs = state.preferences
+    val isDark = SiloTheme.mode.isDark
+
     Scaffold(
         containerColor = SiloTheme.colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -134,104 +152,277 @@ fun SettingsScreen(
                 start = SiloTheme.spacing.lg,
                 end = SiloTheme.spacing.lg,
                 top = SiloTheme.spacing.xs,
-                bottom = 112.dp
+                bottom = 136.dp
             ),
             verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.lg)
         ) {
-            // 1. Appearance Section
+            // 1. Live Style Preview Card
+            item(key = "__live_preview__") {
+                LiveAppearancePreviewCard()
+            }
+
+            // 2. Appearance & Theme Studio
             item(key = "__appearance__") {
                 SettingsGroupCard(title = stringResource(R.string.settings_section_appearance)) {
-                    Text(
-                        text = stringResource(R.string.settings_theme),
-                        style = SiloTheme.typography.labelMedium,
-                        color = SiloTheme.colors.textSecondary
+                    SettingsSubheader(stringResource(R.string.settings_theme))
+                    val themeTiles = listOf(
+                        Triple(SiloThemeMode.OBSIDIAN_DARK, R.string.theme_obsidian, ObsidianDarkColors),
+                        Triple(SiloThemeMode.OLED_BLACK, R.string.theme_oled, OledBlackColors),
+                        Triple(SiloThemeMode.WARM_PAPER_LIGHT, R.string.theme_warm_paper, WarmPaperLightColors),
+                        Triple(SiloThemeMode.NORDIC_MIST_LIGHT, R.string.theme_nordic_mist, NordicMistLightColors),
+                        Triple(SiloThemeMode.MIDNIGHT_SLATE, R.string.theme_midnight_slate, MidnightSlateColors),
+                        Triple(SiloThemeMode.SEPIA_PARCHMENT, R.string.theme_sepia, SepiaParchmentColors)
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
-                    ) {
-                        ThemePreviewTile(
-                            label = stringResource(R.string.theme_obsidian),
-                            bg = ObsidianDarkColors.background,
-                            surface = ObsidianDarkColors.surface2,
-                            accent = ObsidianDarkColors.accent,
-                            selected = state.preferences.themeMode == SiloThemeMode.OBSIDIAN_DARK,
-                            onClick = { tick(); viewModel.setThemeMode(SiloThemeMode.OBSIDIAN_DARK) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ThemePreviewTile(
-                            label = stringResource(R.string.theme_warm_paper),
-                            bg = WarmPaperLightColors.background,
-                            surface = WarmPaperLightColors.surface2,
-                            accent = WarmPaperLightColors.accent,
-                            selected = state.preferences.themeMode == SiloThemeMode.WARM_PAPER_LIGHT,
-                            onClick = { tick(); viewModel.setThemeMode(SiloThemeMode.WARM_PAPER_LIGHT) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ThemePreviewTile(
-                            label = stringResource(R.string.theme_midnight_slate),
-                            bg = MidnightSlateColors.background,
-                            surface = MidnightSlateColors.surface2,
-                            accent = MidnightSlateColors.accent,
-                            selected = state.preferences.themeMode == SiloThemeMode.MIDNIGHT_SLATE,
-                            onClick = { tick(); viewModel.setThemeMode(SiloThemeMode.MIDNIGHT_SLATE) },
-                            modifier = Modifier.weight(1f)
-                        )
+                    themeTiles.chunked(3).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
+                        ) {
+                            row.forEach { (mode, labelRes, palette) ->
+                                ThemePreviewTile(
+                                    label = stringResource(labelRes),
+                                    bg = palette.background,
+                                    surface = palette.surface2,
+                                    accent = prefs.accentPreset.resolveAccent(mode.isDark),
+                                    textOnBg = palette.textPrimary,
+                                    selected = prefs.themeMode == mode,
+                                    onClick = { tick(); viewModel.setThemeMode(mode) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(SiloTheme.spacing.xs))
-                    Text(
-                        text = stringResource(R.string.settings_language),
-                        style = SiloTheme.typography.labelMedium,
-                        color = SiloTheme.colors.textSecondary
-                    )
+                    SettingsSubheader(stringResource(R.string.settings_accent_color))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SiloAccentPreset.entries.forEach { preset ->
+                            val swatch = preset.resolveAccent(isDark)
+                            val selected = prefs.accentPreset == preset
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .siloPressableScale(pressedScale = 0.90f)
+                                    .clip(CircleShape)
+                                    .background(swatch)
+                                    .then(
+                                        if (selected) Modifier.border(2.5.dp, SiloTheme.colors.textPrimary, CircleShape)
+                                        else Modifier.border(1.dp, SiloTheme.colors.borderStrong, CircleShape)
+                                    )
+                                    .clickable { tick(); viewModel.setAccentPreset(preset) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = preset.key,
+                                        tint = preset.resolveOnAccent(isDark),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = SiloTheme.colors.borderSubtle)
+
+                    SettingsSubheader(stringResource(R.string.settings_language))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
                         verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
                     ) {
                         SiloFilterPill(
                             label = stringResource(R.string.lang_system),
-                            selected = state.preferences.language == AppLanguage.SYSTEM,
+                            selected = prefs.language == AppLanguage.SYSTEM,
                             onClick = { tick(); viewModel.setLanguage(AppLanguage.SYSTEM) }
                         )
                         SiloFilterPill(
                             label = stringResource(R.string.lang_english),
-                            selected = state.preferences.language == AppLanguage.ENGLISH,
+                            selected = prefs.language == AppLanguage.ENGLISH,
                             onClick = { tick(); viewModel.setLanguage(AppLanguage.ENGLISH) }
                         )
                         SiloFilterPill(
                             label = stringResource(R.string.lang_arabic),
-                            selected = state.preferences.language == AppLanguage.ARABIC,
+                            selected = prefs.language == AppLanguage.ARABIC,
                             onClick = { tick(); viewModel.setLanguage(AppLanguage.ARABIC) }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(SiloTheme.spacing.xs))
-                    Text(
-                        text = stringResource(R.string.settings_default_layout),
-                        style = SiloTheme.typography.labelMedium,
-                        color = SiloTheme.colors.textSecondary
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)) {
-                        SiloFilterPill(
-                            label = stringResource(R.string.layout_grid),
-                            selected = state.preferences.layoutMode == NotesLayoutMode.MASONRY,
-                            onClick = { tick(); viewModel.setLayoutMode(NotesLayoutMode.MASONRY) }
-                        )
-                        SiloFilterPill(
-                            label = stringResource(R.string.layout_list),
-                            selected = state.preferences.layoutMode == NotesLayoutMode.LIST,
-                            onClick = { tick(); viewModel.setLayoutMode(NotesLayoutMode.LIST) }
                         )
                     }
                 }
             }
 
-            // 2. Workspace & Editor Preferences
+            // 3. Typography & Reading Experience
+            item(key = "__typography__") {
+                SettingsGroupCard(title = stringResource(R.string.settings_section_typography)) {
+                    SettingsSubheader(stringResource(R.string.settings_font_style))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloFontStyle.entries.forEach { style ->
+                            val labelRes = when (style) {
+                                SiloFontStyle.EDITORIAL -> R.string.font_editorial
+                                SiloFontStyle.MODERN_SANS -> R.string.font_sans
+                                SiloFontStyle.CLASSIC_SERIF -> R.string.font_serif
+                                SiloFontStyle.STUDIO_MONO -> R.string.font_mono
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.fontStyle == style,
+                                onClick = { tick(); viewModel.setFontStyle(style) }
+                            )
+                        }
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_font_size))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloFontScale.entries.forEach { scale ->
+                            val labelRes = when (scale) {
+                                SiloFontScale.SMALL -> R.string.size_small
+                                SiloFontScale.DEFAULT -> R.string.size_default
+                                SiloFontScale.LARGE -> R.string.size_large
+                                SiloFontScale.EXTRA_LARGE -> R.string.size_xl
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.fontScale == scale,
+                                onClick = { tick(); viewModel.setFontScale(scale) }
+                            )
+                        }
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_line_spacing))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloLineSpacing.entries.forEach { spacing ->
+                            val labelRes = when (spacing) {
+                                SiloLineSpacing.COMPACT -> R.string.density_compact
+                                SiloLineSpacing.COMFORTABLE -> R.string.density_comfortable
+                                SiloLineSpacing.RELAXED -> R.string.density_relaxed
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.lineSpacing == spacing,
+                                onClick = { tick(); viewModel.setLineSpacing(spacing) }
+                            )
+                        }
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_paragraph_spacing))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloParagraphSpacing.entries.forEach { spacing ->
+                            val labelRes = when (spacing) {
+                                SiloParagraphSpacing.TIGHT -> R.string.spacing_tight
+                                SiloParagraphSpacing.BALANCED -> R.string.spacing_balanced
+                                SiloParagraphSpacing.GENEROUS -> R.string.spacing_generous
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.paragraphSpacing == spacing,
+                                onClick = { tick(); viewModel.setParagraphSpacing(spacing) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Layout, Cards & Navigation
+            item(key = "__layout__") {
+                SettingsGroupCard(title = stringResource(R.string.settings_section_layout)) {
+                    SettingsSubheader(stringResource(R.string.settings_default_layout))
+                    Row(horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)) {
+                        SiloFilterPill(
+                            label = stringResource(R.string.layout_grid),
+                            selected = prefs.layoutMode == NotesLayoutMode.MASONRY,
+                            onClick = { tick(); viewModel.setLayoutMode(NotesLayoutMode.MASONRY) }
+                        )
+                        SiloFilterPill(
+                            label = stringResource(R.string.layout_list),
+                            selected = prefs.layoutMode == NotesLayoutMode.LIST,
+                            onClick = { tick(); viewModel.setLayoutMode(NotesLayoutMode.LIST) }
+                        )
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_card_style))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloCardStyle.entries.forEach { style ->
+                            val labelRes = when (style) {
+                                SiloCardStyle.ELEVATED -> R.string.card_style_elevated
+                                SiloCardStyle.OUTLINED -> R.string.card_style_outlined
+                                SiloCardStyle.MINIMAL -> R.string.card_style_minimal
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.cardStyle == style,
+                                onClick = { tick(); viewModel.setCardStyle(style) }
+                            )
+                        }
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_layout_density))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloLayoutDensity.entries.forEach { d ->
+                            val labelRes = when (d) {
+                                SiloLayoutDensity.COMPACT -> R.string.density_compact
+                                SiloLayoutDensity.COMFORTABLE -> R.string.density_comfortable
+                                SiloLayoutDensity.SPACIOUS -> R.string.density_spacious
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.layoutDensity == d,
+                                onClick = { tick(); viewModel.setLayoutDensity(d) }
+                            )
+                        }
+                    }
+
+                    SettingsSubheader(stringResource(R.string.settings_nav_style))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        SiloNavBarStyle.entries.forEach { navStyle ->
+                            val labelRes = when (navStyle) {
+                                SiloNavBarStyle.FLOATING_PILL -> R.string.nav_style_floating
+                                SiloNavBarStyle.DOCKED -> R.string.nav_style_docked
+                                SiloNavBarStyle.COMPACT -> R.string.nav_style_compact
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = prefs.navBarStyle == navStyle,
+                                onClick = { tick(); viewModel.setNavBarStyle(navStyle) }
+                            )
+                        }
+                    }
+
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_show_previews),
+                        checked = prefs.showNotePreviews,
+                        onCheckedChange = { tick(); viewModel.setShowNotePreviews(it) }
+                    )
+                }
+            }
+
+            // 5. Writing & Editor Preferences
             item(key = "__workspace__") {
                 SettingsGroupCard(title = stringResource(R.string.settings_section_workspace)) {
                     val defaultFolderName = state.folders
-                        .firstOrNull { it.id == state.preferences.defaultFolderId }
+                        .firstOrNull { it.id == prefs.defaultFolderId }
                         ?.name
                         ?: stringResource(R.string.editor_no_folder)
 
@@ -257,25 +448,63 @@ fun SettingsScreen(
                         )
                     }
 
+                    SettingsSubheader(stringResource(R.string.settings_default_template))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+                    ) {
+                        val activeTemplate = NoteTemplateId.fromKey(prefs.defaultTemplateId)
+                        NoteTemplateId.entries.forEach { tpl ->
+                            val labelRes = when (tpl) {
+                                NoteTemplateId.BLANK -> R.string.template_blank
+                                NoteTemplateId.MEETING -> R.string.template_meeting
+                                NoteTemplateId.JOURNAL -> R.string.template_journal
+                                NoteTemplateId.PROJECT -> R.string.template_project
+                                NoteTemplateId.STUDY -> R.string.template_study
+                                NoteTemplateId.CHECKLIST -> R.string.template_checklist
+                            }
+                            SiloFilterPill(
+                                label = stringResource(labelRes),
+                                selected = activeTemplate == tpl,
+                                onClick = { tick(); viewModel.setDefaultTemplate(tpl) }
+                            )
+                        }
+                    }
+
                     SettingsSwitchRow(
                         label = stringResource(R.string.settings_show_word_count),
-                        checked = state.preferences.showWordCount,
+                        checked = prefs.showWordCount,
                         onCheckedChange = { tick(); viewModel.setShowWordCount(it) }
                     )
                     SettingsSwitchRow(
+                        label = stringResource(R.string.settings_show_reading_time),
+                        checked = prefs.showReadingTime,
+                        onCheckedChange = { tick(); viewModel.setShowReadingTime(it) }
+                    )
+                    SettingsSwitchRow(
                         label = stringResource(R.string.settings_auto_continue_lists),
-                        checked = state.preferences.autoContinueLists,
+                        checked = prefs.autoContinueLists,
                         onCheckedChange = { tick(); viewModel.setAutoContinueLists(it) }
                     )
                     SettingsSwitchRow(
+                        label = stringResource(R.string.settings_markdown_shortcuts),
+                        checked = prefs.markdownShortcutsEnabled,
+                        onCheckedChange = { tick(); viewModel.setMarkdownShortcutsEnabled(it) }
+                    )
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_show_toolbar),
+                        checked = prefs.showToolbarByDefault,
+                        onCheckedChange = { tick(); viewModel.setShowToolbarByDefault(it) }
+                    )
+                    SettingsSwitchRow(
                         label = stringResource(R.string.settings_haptics),
-                        checked = state.preferences.hapticsEnabled,
+                        checked = prefs.hapticsEnabled,
                         onCheckedChange = { viewModel.setHapticsEnabled(it) }
                     )
                 }
             }
 
-            // 3. Local Backup & Data Ownership
+            // 6. Local Backup & Data Ownership
             item(key = "__backup__") {
                 SettingsGroupCard(title = stringResource(R.string.backup_section_title)) {
                     SettingsActionRow(
@@ -300,7 +529,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. Storage & Trash Management
+            // 7. Storage & Trash Management
             item(key = "__storage__") {
                 SettingsGroupCard(title = stringResource(R.string.settings_section_storage)) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -337,7 +566,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 5. About Silo
+            // 8. About Silo 2.0
             item(key = "__about__") {
                 Surface(
                     shape = SiloTheme.radius.lg,
@@ -358,7 +587,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(SiloTheme.spacing.md)
                         ) {
-                            SiloLogoMark(size = 34.dp)
+                            SiloLogoMark(size = 38.dp)
                             Column {
                                 Text(
                                     text = stringResource(R.string.app_name),
@@ -392,7 +621,7 @@ fun SettingsScreen(
     if (showDefaultFolderPicker) {
         MoveToFolderSheet(
             folders = state.folders,
-            selectedFolderId = state.preferences.defaultFolderId,
+            selectedFolderId = prefs.defaultFolderId,
             onSelectFolder = viewModel::setDefaultFolderId,
             onDismiss = { showDefaultFolderPicker = false }
         )
@@ -454,6 +683,58 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun LiveAppearancePreviewCard() {
+    Surface(
+        shape = SiloTheme.radius.lg,
+        color = SiloTheme.colors.surface1,
+        border = BorderStroke(1.dp, SiloTheme.colors.accent.copy(alpha = 0.35f)),
+        shadowElevation = if (SiloTheme.cardStyle == SiloCardStyle.ELEVATED) 2.dp else 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(SiloTheme.spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.xs)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(SiloTheme.colors.accent)
+                )
+                Text(
+                    text = stringResource(R.string.settings_live_preview),
+                    style = SiloTheme.typography.labelSmall,
+                    color = SiloTheme.colors.accent
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_preview_title),
+                style = SiloTheme.typography.heading2,
+                color = SiloTheme.colors.textPrimary
+            )
+            Text(
+                text = stringResource(R.string.settings_preview_body),
+                style = SiloTheme.typography.bodyLarge,
+                color = SiloTheme.colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSubheader(text: String) {
+    Text(
+        text = text,
+        style = SiloTheme.typography.labelMedium,
+        color = SiloTheme.colors.textSecondary
+    )
+}
+
+@Composable
 private fun SettingsGroupCard(
     title: String,
     content: @Composable () -> Unit
@@ -484,12 +765,14 @@ private fun ThemePreviewTile(
     bg: Color,
     surface: Color,
     accent: Color,
+    textOnBg: Color,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier
+            .siloPressableScale(pressedScale = 0.96f)
             .clip(SiloTheme.radius.md)
             .clickable(onClick = onClick),
         shape = SiloTheme.radius.md,
@@ -500,31 +783,31 @@ private fun ThemePreviewTile(
         )
     ) {
         Column(
-            modifier = Modifier.padding(SiloTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
+                        .size(12.dp)
                         .clip(CircleShape)
                         .background(accent)
                 )
                 Box(
                     modifier = Modifier
-                        .size(width = 28.dp, height = 10.dp)
+                        .size(width = 26.dp, height = 9.dp)
                         .clip(CircleShape)
                         .background(surface)
-                        .border(0.5.dp, accent.copy(alpha = 0.4f), CircleShape)
+                        .border(0.5.dp, accent.copy(alpha = 0.45f), CircleShape)
                 )
             }
             Text(
                 text = label,
                 style = SiloTheme.typography.labelSmall,
-                color = if (bg == WarmPaperLightColors.background) Color(0xFF1E1D1A) else Color(0xFFECEEF2),
+                color = textOnBg,
                 maxLines = 2
             )
         }
@@ -569,6 +852,7 @@ private fun SettingsActionRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .siloPressableScale()
             .clip(SiloTheme.radius.sm)
             .clickable(enabled = enabled, onClick = onClick),
         shape = SiloTheme.radius.sm,

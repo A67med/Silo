@@ -148,6 +148,24 @@ class SiloNotesRepository @Inject constructor(
         noteId
     }
 
+    override suspend fun duplicateNote(sourceNoteId: String): String? =
+        withContext(Dispatchers.IO + NonCancellable) {
+            val detail = getNoteDetail(sourceNoteId) ?: return@withContext null
+            val copyTitle = if (detail.note.title.isBlank()) "" else "${detail.note.title} (Copy)"
+            val clonedBlocks = detail.blocks.map { block ->
+                block.copy(id = UUID.randomUUID().toString(), noteId = "")
+            }
+            val newId = createNote(
+                folderId = detail.note.folderId,
+                initialTitle = copyTitle,
+                initialBlocks = clonedBlocks
+            )
+            if (detail.note.tags.isNotEmpty()) {
+                setNoteTags(newId, detail.note.tags.map { it.id })
+            }
+            newId
+        }
+
     override suspend fun saveNoteGraph(
         noteId: String,
         title: String,
@@ -207,6 +225,12 @@ class SiloNotesRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             if (noteIds.isEmpty()) return@withContext
             dao.updateFavoriteState(noteIds, favorite, System.currentTimeMillis())
+        }
+
+    override suspend fun setLocked(noteIds: List<String>, locked: Boolean) =
+        withContext(Dispatchers.IO) {
+            if (noteIds.isEmpty()) return@withContext
+            dao.updateLockedState(noteIds, locked, System.currentTimeMillis())
         }
 
     override suspend fun setArchived(noteIds: List<String>, archived: Boolean) =
@@ -705,16 +729,25 @@ internal fun NoteBlockEntity.toDomain(json: Json): NoteBlock {
         spans = InlineSpanOps.normalize(payload.spans, plainText.length),
         isChecked = payload.checked,
         attachmentId = attachmentId ?: payload.attachmentId,
+        alignment = payload.alignment,
+        imageLayout = payload.toImageLayoutConfig(),
         updatedAt = updatedAt
     )
 }
 
 internal fun NoteBlock.toEntity(json: Json, updatedAtOverride: Long = updatedAt): NoteBlockEntity {
+    val normalizedLayout = imageLayout.normalized()
     val payload = BlockPayload(
         schemaVersion = BlockPayload.CURRENT_SCHEMA_VERSION,
         spans = InlineSpanOps.normalize(spans, text.length),
         checked = isChecked,
-        attachmentId = attachmentId
+        attachmentId = attachmentId,
+        alignment = alignment,
+        imageWidthFraction = normalizedLayout.widthFraction,
+        imageAspectRatio = normalizedLayout.aspectRatioOverride,
+        imageAlignment = normalizedLayout.alignment,
+        imageLockAspectRatio = normalizedLayout.lockAspectRatio,
+        imageCropPreset = normalizedLayout.cropPreset
     )
     return NoteBlockEntity(
         id = id,
@@ -742,6 +775,7 @@ internal fun NoteWithRelations.toSummary(): NoteSummary = NoteSummary(
     isFavorite = note.isFavorite,
     isArchived = note.isArchived,
     isTrashed = note.isTrashed,
+    isLocked = note.isLocked,
     trashedAt = note.trashedAt,
     wordCount = note.wordCount,
     charCount = note.charCount,

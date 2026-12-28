@@ -102,6 +102,9 @@ interface SiloDao {
     @Query("UPDATE notes SET is_favorite = :favorite, updated_at = :updatedAt WHERE id IN (:noteIds)")
     suspend fun updateFavoriteState(noteIds: List<String>, favorite: Boolean, updatedAt: Long)
 
+    @Query("UPDATE notes SET is_locked = :locked, updated_at = :updatedAt WHERE id IN (:noteIds)")
+    suspend fun updateLockedState(noteIds: List<String>, locked: Boolean, updatedAt: Long)
+
     @Query("UPDATE notes SET is_archived = :archived, is_pinned = CASE WHEN :archived = 1 THEN 0 ELSE is_pinned END, updated_at = :updatedAt WHERE id IN (:noteIds)")
     suspend fun updateArchiveState(noteIds: List<String>, archived: Boolean, updatedAt: Long)
 

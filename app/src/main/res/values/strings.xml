@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Silo</string>
-    <string name="brand_tagline">Your Thoughts, In One Place.</string>
+    <string name="brand_tagline">SILO YOUR THOUGHTS, IN ONE PLACE.</string>
 
     <!-- Navigation -->
     <string name="nav_notes">Notes</string>
@@ -20,14 +20,40 @@
     <string name="home_filter_trash">Trash</string>
     <string name="home_layout_list">Switch to list view</string>
     <string name="home_layout_grid">Switch to masonry view</string>
+    <string name="home_sort_title">Sort notes</string>
+    <string name="sort_updated">Recently edited</string>
+    <string name="sort_created">Newest created</string>
+    <string name="sort_title">Title (A–Z)</string>
+    <string name="sort_word_count">Longest notes</string>
     <string name="home_untitled">Untitled note</string>
     <string name="home_selected_count">%1$d selected</string>
     <string name="home_clear_selection">Clear selection</string>
     <string name="home_select_all">Select all</string>
 
+    <!-- Templates & Import -->
+    <string name="templates_sheet_title">New from template</string>
+    <string name="template_blank">Blank note</string>
+    <string name="template_meeting">Meeting notes</string>
+    <string name="template_journal">Daily journal</string>
+    <string name="template_project">Project brief</string>
+    <string name="template_study">Reading &amp; study</string>
+    <string name="template_checklist">Checklist</string>
+    <string name="import_markdown_title">Import Markdown or text file</string>
+    <string name="import_markdown_subtitle">Converts .md or .txt files into structured Silo blocks.</string>
+
+    <!-- Privacy & Biometric Lock -->
+    <string name="note_locked_preview">Private note — tap to unlock</string>
+    <string name="biometric_unlock_title">Unlock private note</string>
+    <string name="biometric_unlock_subtitle">Verify your identity to view this note</string>
+    <string name="action_lock_note">Lock note</string>
+    <string name="action_unlock_note">Unlock note</string>
+    <string name="editor_locked_badge">Locked</string>
+    <string name="editor_note_locked_msg">Note locked — preview hidden on cards</string>
+    <string name="editor_note_unlocked_msg">Note unlocked</string>
+
     <!-- Empty States -->
     <string name="empty_notes_title">A quiet space for your thoughts</string>
-    <string name="empty_notes_body">Start your first note to capture ideas, checklists, and images offline.</string>
+    <string name="empty_notes_body">Start your first note to capture ideas, checklists, code, and resizable images offline.</string>
     <string name="empty_notes_cta">Create a note</string>
     <string name="empty_favorites_title">No favorite notes yet</string>
     <string name="empty_favorites_body">Mark timeless reference notes as favorites to reach them quickly from any folder.</string>
@@ -51,6 +77,8 @@
     <string name="action_unfavorite">Remove from favorites</string>
     <string name="action_move_folder">Move to folder</string>
     <string name="action_manage_tags">Tags</string>
+    <string name="action_duplicate">Duplicate note</string>
+    <string name="action_copy">Copy</string>
     <string name="action_archive">Archive</string>
     <string name="action_unarchive">Unarchive</string>
     <string name="action_move_to_trash">Move to trash</string>
@@ -82,6 +110,8 @@
     <string name="editor_checklist_placeholder">To-do item</string>
     <string name="editor_list_placeholder">List item</string>
     <string name="editor_quote_placeholder">Quote</string>
+    <string name="editor_callout_placeholder">Highlight a key insight…</string>
+    <string name="editor_code_placeholder">Write code or snippet…</string>
     <string name="editor_image_caption_placeholder">Add a caption…</string>
     <string name="editor_no_folder">Unfiled</string>
     <string name="editor_add_tag">Add tag</string>
@@ -89,8 +119,28 @@
     <string name="editor_status_saved">Saved</string>
     <string name="editor_edited_at">Edited %1$s</string>
     <string name="editor_word_count">%1$d words</string>
+    <string name="editor_read_time_short">%1$d min</string>
+    <string name="editor_focus_mode">Focus mode</string>
+    <string name="editor_mode_read">Reading mode</string>
+    <string name="editor_mode_edit">Editing mode</string>
+    <string name="editor_outline_info">Outline &amp; stats</string>
+    <string name="editor_document_outline">Document outline</string>
+    <string name="stat_words">Words</string>
+    <string name="stat_characters">Characters</string>
+    <string name="stat_read_time">Read time</string>
+    <string name="stat_created_at">Created: %1$s</string>
+    <string name="stat_updated_at">Updated: %1$s</string>
+    <string name="editor_code_copied">Code copied to clipboard</string>
     <string name="editor_insert_block">Insert block</string>
     <string name="editor_block_style">Block type</string>
+    <string name="editor_alignment">Text alignment</string>
+    <string name="align_start">Align start</string>
+    <string name="align_center">Align center</string>
+    <string name="align_end">Align end</string>
+    <string name="image_aspect_locked">Aspect ratio locked</string>
+    <string name="image_aspect_free">Free aspect resize</string>
+    <string name="image_replace">Replace image</string>
+    <string name="image_crop_original">Original</string>
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
     <string name="editor_move_up">Move block up</string>
@@ -110,6 +160,8 @@
     <string name="block_bullet">Bullet list</string>
     <string name="block_numbered">Numbered list</string>
     <string name="block_quote">Quote</string>
+    <string name="block_callout">Callout</string>
+    <string name="block_code_block">Code block</string>
     <string name="block_divider">Divider</string>
     <string name="block_image">Image</string>
 
@@ -118,7 +170,11 @@
     <string name="format_italic">Italic</string>
     <string name="format_underline">Underline</string>
     <string name="format_strikethrough">Strikethrough</string>
+    <string name="format_highlight">Highlight</string>
     <string name="format_code">Inline code</string>
+    <string name="format_link">Link</string>
+    <string name="link_url_label">URL</string>
+    <string name="link_text_label">Display text (optional)</string>
 
     <!-- Folders & Tags -->
     <string name="folders_title">Folders</string>
@@ -178,25 +234,69 @@
     <string name="backup_restore_success">Backup restored (%1$d notes)</string>
     <string name="backup_invalid">Invalid or corrupted backup: %1$s</string>
 
-    <!-- Settings -->
+    <!-- Settings & Personalization -->
     <string name="settings_title">Settings</string>
-    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_live_preview">LIVE PREVIEW</string>
+    <string name="settings_preview_title">Quiet craft for clear thinking</string>
+    <string name="settings_preview_body">Your theme, accent, typography, and spacing apply consistently across every screen in Silo.</string>
+    <string name="settings_section_appearance">Appearance &amp; theme</string>
     <string name="settings_theme">Theme</string>
-    <string name="theme_obsidian">Obsidian Dark</string>
-    <string name="theme_warm_paper">Warm Paper Light</string>
-    <string name="theme_midnight_slate">Midnight Slate</string>
+    <string name="theme_obsidian">Obsidian Ink</string>
+    <string name="theme_oled">OLED Black</string>
+    <string name="theme_warm_paper">Warm Alabaster</string>
+    <string name="theme_nordic_mist">Nordic Mist</string>
+    <string name="theme_midnight_slate">Midnight Indigo</string>
+    <string name="theme_sepia">Sepia Paper</string>
+    <string name="settings_accent_color">Accent color</string>
     <string name="settings_language">Language</string>
     <string name="lang_system">System default</string>
     <string name="lang_english">English</string>
     <string name="lang_arabic">العربية</string>
+
+    <string name="settings_section_typography">Typography &amp; reading</string>
+    <string name="settings_font_style">Font pairing</string>
+    <string name="font_editorial">Editorial</string>
+    <string name="font_sans">Modern Sans</string>
+    <string name="font_serif">Classic Serif</string>
+    <string name="font_mono">Studio Mono</string>
+    <string name="settings_font_size">Font size</string>
+    <string name="size_small">Small</string>
+    <string name="size_default">Default</string>
+    <string name="size_large">Large</string>
+    <string name="size_xl">Extra large</string>
+    <string name="settings_line_spacing">Line height</string>
+    <string name="settings_paragraph_spacing">Paragraph spacing</string>
+    <string name="spacing_tight">Tight</string>
+    <string name="spacing_balanced">Balanced</string>
+    <string name="spacing_generous">Generous</string>
+
+    <string name="settings_section_layout">Navigation &amp; cards</string>
     <string name="settings_default_layout">Default notes layout</string>
     <string name="layout_list">List</string>
     <string name="layout_grid">Masonry grid</string>
+    <string name="settings_card_style">Card style</string>
+    <string name="card_style_elevated">Elevated</string>
+    <string name="card_style_outlined">Outlined</string>
+    <string name="card_style_minimal">Minimal</string>
+    <string name="settings_layout_density">Layout density</string>
+    <string name="density_compact">Compact</string>
+    <string name="density_comfortable">Comfortable</string>
+    <string name="density_relaxed">Relaxed</string>
+    <string name="density_spacious">Spacious</string>
+    <string name="settings_nav_style">Navigation bar style</string>
+    <string name="nav_style_floating">Floating pill</string>
+    <string name="nav_style_docked">Docked bar</string>
+    <string name="nav_style_compact">Compact icons</string>
+    <string name="settings_show_previews">Show note previews on cards</string>
 
-    <string name="settings_section_workspace">Workspace &amp; editor</string>
+    <string name="settings_section_workspace">Writing &amp; editor</string>
     <string name="settings_default_folder">Default folder for new notes</string>
+    <string name="settings_default_template">Default note template</string>
     <string name="settings_show_word_count">Show word count in editor</string>
+    <string name="settings_show_reading_time">Show estimated reading time</string>
     <string name="settings_auto_continue_lists">Continue lists on Enter</string>
+    <string name="settings_markdown_shortcuts">Smart Markdown shortcuts (#, -, [])</string>
+    <string name="settings_show_toolbar">Show formatting toolbar by default</string>
     <string name="settings_haptics">Tactile haptic feedback</string>
 
     <string name="settings_section_storage">Storage &amp; trash</string>
@@ -209,4 +309,11 @@
     <string name="settings_section_about">About Silo</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy_statement">100%% offline &amp; private. Zero accounts, zero telemetry, zero internet permissions. Every thought stays on your device.</string>
+
+    <!-- Widget -->
+    <string name="widget_label">Silo Quick Capture</string>
+    <string name="widget_description">Capture new notes, checklists, or search Silo directly from your home screen.</string>
+    <string name="widget_offline_badge">Offline</string>
+    <string name="widget_new_note">+ Note</string>
+    <string name="widget_checklist">Checklist</string>
 </resources>

@@ -34,7 +34,7 @@ data class FolderEntity(
     @ColumnInfo(name = "parent_id")
     val parentId: String? = null,
     @ColumnInfo(name = "color_key")
-    val colorKey: String = "sage",
+    val colorKey: String = "ember",
     @ColumnInfo(name = "icon_key")
     val iconKey: String = "folder",
     @ColumnInfo(name = "sort_order")
@@ -110,6 +110,8 @@ data class NoteEntity(
     val isArchived: Boolean = false,
     @ColumnInfo(name = "is_trashed")
     val isTrashed: Boolean = false,
+    @ColumnInfo(name = "is_locked", defaultValue = "0")
+    val isLocked: Boolean = false,
     @ColumnInfo(name = "trashed_at")
     val trashedAt: Long? = null,
     @ColumnInfo(name = "preview_text")
@@ -172,7 +174,7 @@ data class TagEntity(
     @ColumnInfo(name = "name")
     val name: String,
     @ColumnInfo(name = "color_key")
-    val colorKey: String = "sage",
+    val colorKey: String = "ember",
     @ColumnInfo(name = "created_at")
     val createdAt: Long
 )

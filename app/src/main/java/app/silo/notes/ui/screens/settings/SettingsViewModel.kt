@@ -8,11 +8,21 @@ import app.silo.notes.data.local.BackupRestoreMode
 import app.silo.notes.data.local.ValidatedBackupPreview
 import app.silo.notes.domain.model.AppLanguage
 import app.silo.notes.domain.model.Folder
+import app.silo.notes.domain.model.NoteTemplateId
 import app.silo.notes.domain.model.NotesLayoutMode
+import app.silo.notes.domain.model.NotesSortOrder
 import app.silo.notes.domain.model.StorageStats
 import app.silo.notes.domain.model.UserPreferences
 import app.silo.notes.domain.repository.NotesRepository
 import app.silo.notes.domain.repository.PreferencesRepository
+import app.silo.notes.ui.theme.SiloAccentPreset
+import app.silo.notes.ui.theme.SiloCardStyle
+import app.silo.notes.ui.theme.SiloFontScale
+import app.silo.notes.ui.theme.SiloFontStyle
+import app.silo.notes.ui.theme.SiloLayoutDensity
+import app.silo.notes.ui.theme.SiloLineSpacing
+import app.silo.notes.ui.theme.SiloNavBarStyle
+import app.silo.notes.ui.theme.SiloParagraphSpacing
 import app.silo.notes.ui.theme.SiloThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,6 +84,42 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
     }
 
+    fun setAccentPreset(preset: SiloAccentPreset) {
+        viewModelScope.launch { preferencesRepository.setAccentPreset(preset) }
+    }
+
+    fun setFontStyle(style: SiloFontStyle) {
+        viewModelScope.launch { preferencesRepository.setFontStyle(style) }
+    }
+
+    fun setFontScale(scale: SiloFontScale) {
+        viewModelScope.launch { preferencesRepository.setFontScale(scale) }
+    }
+
+    fun setLineSpacing(spacing: SiloLineSpacing) {
+        viewModelScope.launch { preferencesRepository.setLineSpacing(spacing) }
+    }
+
+    fun setParagraphSpacing(spacing: SiloParagraphSpacing) {
+        viewModelScope.launch { preferencesRepository.setParagraphSpacing(spacing) }
+    }
+
+    fun setCardStyle(style: SiloCardStyle) {
+        viewModelScope.launch { preferencesRepository.setCardStyle(style) }
+    }
+
+    fun setLayoutDensity(density: SiloLayoutDensity) {
+        viewModelScope.launch { preferencesRepository.setLayoutDensity(density) }
+    }
+
+    fun setNavBarStyle(style: SiloNavBarStyle) {
+        viewModelScope.launch { preferencesRepository.setNavBarStyle(style) }
+    }
+
+    fun setSortOrder(order: NotesSortOrder) {
+        viewModelScope.launch { preferencesRepository.setSortOrder(order) }
+    }
+
     fun setLanguage(language: AppLanguage) {
         viewModelScope.launch { preferencesRepository.setLanguage(language) }
     }
@@ -86,12 +132,32 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setDefaultFolderId(folderId) }
     }
 
+    fun setDefaultTemplate(templateId: NoteTemplateId) {
+        viewModelScope.launch { preferencesRepository.setDefaultTemplateId(templateId.storageKey) }
+    }
+
+    fun setShowNotePreviews(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowNotePreviews(enabled) }
+    }
+
     fun setShowWordCount(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setShowWordCount(enabled) }
     }
 
+    fun setShowReadingTime(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowReadingTime(enabled) }
+    }
+
     fun setAutoContinueLists(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setAutoContinueLists(enabled) }
+    }
+
+    fun setMarkdownShortcutsEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setMarkdownShortcutsEnabled(enabled) }
+    }
+
+    fun setShowToolbarByDefault(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowToolbarByDefault(enabled) }
     }
 
     fun setHapticsEnabled(enabled: Boolean) {

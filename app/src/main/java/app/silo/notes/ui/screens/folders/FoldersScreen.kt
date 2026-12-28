@@ -57,11 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.silo.notes.R
+import app.silo.notes.core.BiometricLockHelper
 import app.silo.notes.core.FolderHierarchyValidator
 import app.silo.notes.domain.model.Folder
 import app.silo.notes.domain.model.FolderNode
@@ -75,6 +77,7 @@ import app.silo.notes.ui.components.SiloNoteCard
 import app.silo.notes.ui.components.rememberSiloHaptics
 import app.silo.notes.ui.theme.AccentSwatch
 import app.silo.notes.ui.theme.SiloTheme
+import app.silo.notes.ui.theme.siloPressableScale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -85,6 +88,10 @@ fun FoldersScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val tick = rememberSiloHaptics()
+    val context = LocalContext.current
+    val unlockTitle = stringResource(R.string.biometric_unlock_title)
+    val unlockSubtitle = stringResource(R.string.biometric_unlock_subtitle)
+    val cancelLabel = stringResource(R.string.action_cancel)
 
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var createWithParentId by remember { mutableStateOf<String?>(null) }
@@ -206,7 +213,7 @@ fun FoldersScreen(
                     start = SiloTheme.spacing.lg,
                     end = SiloTheme.spacing.lg,
                     top = SiloTheme.spacing.sm,
-                    bottom = 112.dp
+                    bottom = 136.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(SiloTheme.spacing.sm)
             ) {
@@ -399,14 +406,29 @@ fun FoldersScreen(
                     }
                 } else {
                     items(state.folderNotes, key = { it.id }) { note ->
+                        val openFolderNote: () -> Unit = {
+                            if (note.isLocked) {
+                                BiometricLockHelper.authenticateToUnlock(
+                                    context = context,
+                                    title = unlockTitle,
+                                    subtitle = unlockSubtitle,
+                                    cancelLabel = cancelLabel,
+                                    onAuthenticated = { onOpenNote(note.id) },
+                                    onError = {}
+                                )
+                            } else {
+                                onOpenNote(note.id)
+                            }
+                        }
                         SiloNoteCard(
                             note = note,
                             layoutMode = NotesLayoutMode.LIST,
                             selectionMode = false,
                             isSelected = false,
                             resolveFile = viewModel::resolveAttachmentFile,
-                            onClick = { onOpenNote(note.id) },
-                            onLongClick = { onOpenNote(note.id) }
+                            onClick = openFolderNote,
+                            onLongClick = openFolderNote,
+                            modifier = Modifier.animateItem()
                         )
                     }
                 }
@@ -605,6 +627,7 @@ private fun FolderTreeRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = (node.depth * 18).dp)
+            .siloPressableScale(pressedScale = 0.985f)
             .clip(SiloTheme.radius.md)
             .clickable(onClick = onClick),
         shape = SiloTheme.radius.md,

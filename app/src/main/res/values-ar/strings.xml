@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Silo</string>
-    <string name="brand_tagline">أفكارك، في مكان واحد.</string>
+    <string name="brand_tagline">احفظ أفكارك، في مكان واحد.</string>
 
     <!-- Navigation -->
     <string name="nav_notes">الملاحظات</string>
@@ -20,14 +20,40 @@
     <string name="home_filter_trash">المهملات</string>
     <string name="home_layout_list">التبديل إلى عرض القائمة</string>
     <string name="home_layout_grid">التبديل إلى العرض الشبكي</string>
+    <string name="home_sort_title">ترتيب الملاحظات</string>
+    <string name="sort_updated">الأحدث تعديلاً</string>
+    <string name="sort_created">الأحدث إنشاءً</string>
+    <string name="sort_title">العنوان (أ–ي)</string>
+    <string name="sort_word_count">الأكثر كلمات</string>
     <string name="home_untitled">ملاحظة بدون عنوان</string>
     <string name="home_selected_count">تم تحديد %1$d</string>
     <string name="home_clear_selection">إلغاء التحديد</string>
     <string name="home_select_all">تحديد الكل</string>
 
+    <!-- Templates & Import -->
+    <string name="templates_sheet_title">إنشاء من قالب</string>
+    <string name="template_blank">ملاحظة فارغة</string>
+    <string name="template_meeting">محضر اجتماع</string>
+    <string name="template_journal">يوميات</string>
+    <string name="template_project">خطة مشروع</string>
+    <string name="template_study">دراسة وقراءة</string>
+    <string name="template_checklist">قائمة مهام</string>
+    <string name="import_markdown_title">استيراد ملف Markdown أو نص</string>
+    <string name="import_markdown_subtitle">يحوّل ملفات .md أو .txt إلى كتل منظمة داخل Silo.</string>
+
+    <!-- Privacy & Biometric Lock -->
+    <string name="note_locked_preview">ملاحظة خاصة — انقر للفتح</string>
+    <string name="biometric_unlock_title">فتح الملاحظة الخاصة</string>
+    <string name="biometric_unlock_subtitle">تحقّق من هويتك لعرض هذه الملاحظة</string>
+    <string name="action_lock_note">قفل الملاحظة</string>
+    <string name="action_unlock_note">إلغاء القفل</string>
+    <string name="editor_locked_badge">مقفلة</string>
+    <string name="editor_note_locked_msg">تم قفل الملاحظة وإخفاء معاينتها</string>
+    <string name="editor_note_unlocked_msg">تم إلغاء قفل الملاحظة</string>
+
     <!-- Empty States -->
     <string name="empty_notes_title">مساحة هادئة لأفكارك</string>
-    <string name="empty_notes_body">ابدأ أول ملاحظة لتدوين الأفكار وقوائم المهام والصور محلياً بالكامل.</string>
+    <string name="empty_notes_body">ابدأ أول ملاحظة لتدوين الأفكار وقوائم المهام والشيفرات والصور القابلة للتعديل محلياً بالكامل.</string>
     <string name="empty_notes_cta">إنشاء ملاحظة</string>
     <string name="empty_favorites_title">لا توجد ملاحظات مفضّلة بعد</string>
     <string name="empty_favorites_body">ميّز الملاحظات المرجعية المهمة للوصول إليها سريعاً من أي مجلد.</string>
@@ -51,6 +77,8 @@
     <string name="action_unfavorite">إزالة من المفضّلة</string>
     <string name="action_move_folder">نقل إلى مجلد</string>
     <string name="action_manage_tags">الوسوم</string>
+    <string name="action_duplicate">تكرار الملاحظة</string>
+    <string name="action_copy">نسخ</string>
     <string name="action_archive">أرشفة</string>
     <string name="action_unarchive">إلغاء الأرشفة</string>
     <string name="action_move_to_trash">نقل إلى المهملات</string>
@@ -82,6 +110,8 @@
     <string name="editor_checklist_placeholder">عنصر مهمة</string>
     <string name="editor_list_placeholder">عنصر قائمة</string>
     <string name="editor_quote_placeholder">اقتباس</string>
+    <string name="editor_callout_placeholder">أبرز فكرة مهمة…</string>
+    <string name="editor_code_placeholder">اكتب الشيفرة هنا…</string>
     <string name="editor_image_caption_placeholder">أضف وصفاً للصورة…</string>
     <string name="editor_no_folder">غير مصنّف</string>
     <string name="editor_add_tag">إضافة وسم</string>
@@ -89,8 +119,28 @@
     <string name="editor_status_saved">تم الحفظ</string>
     <string name="editor_edited_at">عُدّلت %1$s</string>
     <string name="editor_word_count">%1$d كلمة</string>
+    <string name="editor_read_time_short">%1$d د</string>
+    <string name="editor_focus_mode">وضع التركيز</string>
+    <string name="editor_mode_read">وضع القراءة</string>
+    <string name="editor_mode_edit">وضع التحرير</string>
+    <string name="editor_outline_info">المخطط والإحصاءات</string>
+    <string name="editor_document_outline">مخطط العناوين</string>
+    <string name="stat_words">الكلمات</string>
+    <string name="stat_characters">الأحرف</string>
+    <string name="stat_read_time">وقت القراءة</string>
+    <string name="stat_created_at">أُنشئت: %1$s</string>
+    <string name="stat_updated_at">آخر تعديل: %1$s</string>
+    <string name="editor_code_copied">تم نسخ الشيفرة إلى الحافظة</string>
     <string name="editor_insert_block">إدراج كتلة</string>
     <string name="editor_block_style">نوع الكتلة</string>
+    <string name="editor_alignment">محاذاة النص</string>
+    <string name="align_start">محاذاة البداية</string>
+    <string name="align_center">توسيط</string>
+    <string name="align_end">محاذاة النهاية</string>
+    <string name="image_aspect_locked">النسبة مقفلة</string>
+    <string name="image_aspect_free">تغيير حر للأبعاد</string>
+    <string name="image_replace">استبدال الصورة</string>
+    <string name="image_crop_original">الأصلي</string>
     <string name="editor_undo">تراجع</string>
     <string name="editor_redo">إعادة</string>
     <string name="editor_move_up">تحريك لأعلى</string>
@@ -110,6 +160,8 @@
     <string name="block_bullet">قائمة نقطية</string>
     <string name="block_numbered">قائمة مرقّمة</string>
     <string name="block_quote">اقتباس</string>
+    <string name="block_callout">ملاحظة بارزة</string>
+    <string name="block_code_block">كتلة برمجية</string>
     <string name="block_divider">فاصل</string>
     <string name="block_image">صورة</string>
 
@@ -118,7 +170,11 @@
     <string name="format_italic">مائل</string>
     <string name="format_underline">تسطير</string>
     <string name="format_strikethrough">يتوسطه خط</string>
+    <string name="format_highlight">تمييز</string>
     <string name="format_code">شيفرة نصية</string>
+    <string name="format_link">رابط</string>
+    <string name="link_url_label">الرابط</string>
+    <string name="link_text_label">النص الظاهر (اختياري)</string>
 
     <!-- Folders & Tags -->
     <string name="folders_title">المجلدات</string>
@@ -178,25 +234,69 @@
     <string name="backup_restore_success">تمت استعادة النسخة الاحتياطية (%1$d ملاحظات)</string>
     <string name="backup_invalid">ملف النسخة الاحتياطية غير صالح أو تالف: %1$s</string>
 
-    <!-- Settings -->
+    <!-- Settings & Personalization -->
     <string name="settings_title">الإعدادات</string>
-    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_live_preview">معاينة مباشرة</string>
+    <string name="settings_preview_title">حِرفة هادئة لتفكير واضح</string>
+    <string name="settings_preview_body">تُطبَّق السمة واللون المميّز والخطوط والمسافات فوراً على جميع شاشات Silo.</string>
+    <string name="settings_section_appearance">المظهر والسمات</string>
     <string name="settings_theme">السمة اللونية</string>
-    <string name="theme_obsidian">أوبسيديان داكن</string>
-    <string name="theme_warm_paper">ورق دافئ فاتح</string>
-    <string name="theme_midnight_slate">رمادي منتصف الليل</string>
+    <string name="theme_obsidian">حبر أوبسيديان</string>
+    <string name="theme_oled">أسود OLED</string>
+    <string name="theme_warm_paper">مرمر دافئ</string>
+    <string name="theme_nordic_mist">ضباب شمالي</string>
+    <string name="theme_midnight_slate">نيلي منتصف الليل</string>
+    <string name="theme_sepia">ورق سيبيا</string>
+    <string name="settings_accent_color">اللون المميّز</string>
     <string name="settings_language">اللغة</string>
     <string name="lang_system">لغة النظام</string>
     <string name="lang_english">English</string>
     <string name="lang_arabic">العربية</string>
+
+    <string name="settings_section_typography">الخطوط والقراءة</string>
+    <string name="settings_font_style">نمط الخط</string>
+    <string name="font_editorial">تحريري</string>
+    <string name="font_sans">عصري</string>
+    <string name="font_serif">كلاسيكي</string>
+    <string name="font_mono">أحادي المسافة</string>
+    <string name="settings_font_size">حجم الخط</string>
+    <string name="size_small">صغير</string>
+    <string name="size_default">افتراضي</string>
+    <string name="size_large">كبير</string>
+    <string name="size_xl">كبير جداً</string>
+    <string name="settings_line_spacing">تباعد الأسطر</string>
+    <string name="settings_paragraph_spacing">تباعد الفقرات</string>
+    <string name="spacing_tight">متقارب</string>
+    <string name="spacing_balanced">متوازن</string>
+    <string name="spacing_generous">واسع</string>
+
+    <string name="settings_section_layout">التنقل والبطاقات</string>
     <string name="settings_default_layout">تخطيط عرض الملاحظات الافتراضي</string>
     <string name="layout_list">قائمة</string>
     <string name="layout_grid">شبكة مرنة</string>
+    <string name="settings_card_style">نمط البطاقات</string>
+    <string name="card_style_elevated">بارز</string>
+    <string name="card_style_outlined">محدّد</string>
+    <string name="card_style_minimal">بسيط</string>
+    <string name="settings_layout_density">كثافة العرض</string>
+    <string name="density_compact">مضغوط</string>
+    <string name="density_comfortable">مريح</string>
+    <string name="density_relaxed">متباعد</string>
+    <string name="density_spacious">رحب</string>
+    <string name="settings_nav_style">نمط شريط التنقل</string>
+    <string name="nav_style_floating">كبسولة عائمة</string>
+    <string name="nav_style_docked">شريط سفلي ثابت</string>
+    <string name="nav_style_compact">أيقونات مدمجة</string>
+    <string name="settings_show_previews">عرض معاينة النص في البطاقات</string>
 
-    <string name="settings_section_workspace">مساحة العمل والمحرّر</string>
+    <string name="settings_section_workspace">الكتابة والمحرّر</string>
     <string name="settings_default_folder">المجلد الافتراضي للملاحظات الجديدة</string>
+    <string name="settings_default_template">القالب الافتراضي للملاحظات الجديدة</string>
     <string name="settings_show_word_count">إظهار عدد الكلمات في المحرّر</string>
+    <string name="settings_show_reading_time">إظهار وقت القراءة التقديري</string>
     <string name="settings_auto_continue_lists">متابعة القوائم تلقائياً عند الضغط على إدخال</string>
+    <string name="settings_markdown_shortcuts">اختصارات Markdown الذكية (#، -، [])</string>
+    <string name="settings_show_toolbar">إظهار شريط التنسيق تلقائياً</string>
     <string name="settings_haptics">الاستجابة اللمسية الخفيفة</string>
 
     <string name="settings_section_storage">التخزين وسلة المهملات</string>
@@ -209,4 +309,11 @@
     <string name="settings_section_about">حول Silo</string>
     <string name="settings_version">الإصدار %1$s</string>
     <string name="settings_privacy_statement">يعمل دون إنترنت بنسبة 100%%. بدون حسابات، بدون تتبّع، وبدون أذونات شبكة. كل أفكارك محفوظة على جهازك فقط.</string>
+
+    <!-- Widget -->
+    <string name="widget_label">التقاط سريع — Silo</string>
+    <string name="widget_description">أنشئ ملاحظات أو قوائم مهام أو ابحث في Silo مباشرة من الشاشة الرئيسية.</string>
+    <string name="widget_offline_badge">محلي</string>
+    <string name="widget_new_note">+ ملاحظة</string>
+    <string name="widget_checklist">مهام</string>
 </resources>

@@ -1,21 +1,28 @@
 package app.silo.notes.ui.screens.home
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.silo.notes.core.FolderHierarchyValidator
+import app.silo.notes.data.local.BackupAndExportManager
 import app.silo.notes.domain.model.Folder
 import app.silo.notes.domain.model.NoteSummary
+import app.silo.notes.domain.model.NoteTemplateFactory
+import app.silo.notes.domain.model.NoteTemplateId
 import app.silo.notes.domain.model.NotesLayoutMode
+import app.silo.notes.domain.model.NotesSortOrder
 import app.silo.notes.domain.model.NotesViewFilter
 import app.silo.notes.domain.model.Tag
-import app.silo.notes.domain.model.UserPreferences
 import app.silo.notes.domain.repository.NotesRepository
 import app.silo.notes.domain.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -35,7 +42,10 @@ data class HomeUiState(
     val folders: List<Folder> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val layoutMode: NotesLayoutMode = NotesLayoutMode.MASONRY,
+    val sortOrder: NotesSortOrder = NotesSortOrder.UPDATED_DESC,
+    val showNotePreviews: Boolean = true,
     val defaultFolderId: String? = null,
+    val defaultTemplateId: NoteTemplateId = NoteTemplateId.BLANK,
     val selectedNoteIds: Set<String> = emptySet()
 ) {
     val isSelectionMode: Boolean
@@ -53,10 +63,13 @@ private data class HomeFilterSelection(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val notesRepository: NotesRepository,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val backupAndExportManager: BackupAndExportManager
 ) : ViewModel() {
 
     private val localFilter = MutableStateFlow(HomeFilterSelection())
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     private val rawNotesFlow = localFilter
         .flatMapLatest { notesRepository.observeNotes(it.viewFilter) }
@@ -72,11 +85,13 @@ class HomeViewModel @Inject constructor(
             FolderHierarchyValidator.collectSubtreeIds(id, folders)
         }
 
-        val filtered = notes.filter { note ->
-            val folderMatches = allowedFolderIds == null || (note.folderId != null && note.folderId in allowedFolderIds)
-            val tagMatches = filterState.tagId == null || note.tags.any { it.id == filterState.tagId }
-            folderMatches && tagMatches
-        }
+        val filtered = notes
+            .filter { note ->
+                val folderMatches = allowedFolderIds == null || (note.folderId != null && note.folderId in allowedFolderIds)
+                val tagMatches = filterState.tagId == null || note.tags.any { it.id == filterState.tagId }
+                folderMatches && tagMatches
+            }
+            .let { list -> sortNotes(list, prefs.sortOrder) }
 
         val pinned = if (filterState.viewFilter == NotesViewFilter.ALL || filterState.viewFilter == NotesViewFilter.FAVORITES) {
             filtered.filter { it.isPinned }
@@ -85,7 +100,11 @@ class HomeViewModel @Inject constructor(
         }
         val unpinned = if (pinned.isEmpty()) filtered else filtered.filterNot { it.isPinned }
 
-        val (recent, remaining) = if (filterState.viewFilter == NotesViewFilter.ALL && unpinned.size > 4) {
+        val (recent, remaining) = if (
+            filterState.viewFilter == NotesViewFilter.ALL &&
+            prefs.sortOrder == NotesSortOrder.UPDATED_DESC &&
+            unpinned.size > 4
+        ) {
             unpinned.take(3) to unpinned.drop(3)
         } else {
             emptyList<NoteSummary>() to unpinned
@@ -104,10 +123,21 @@ class HomeViewModel @Inject constructor(
             folders = folders,
             tags = tags,
             layoutMode = prefs.layoutMode,
+            sortOrder = prefs.sortOrder,
+            showNotePreviews = prefs.showNotePreviews,
             defaultFolderId = prefs.defaultFolderId,
+            defaultTemplateId = NoteTemplateId.fromKey(prefs.defaultTemplateId),
             selectedNoteIds = validSelection
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
+
+    private fun sortNotes(notes: List<NoteSummary>, sortOrder: NotesSortOrder): List<NoteSummary> =
+        when (sortOrder) {
+            NotesSortOrder.UPDATED_DESC -> notes.sortedByDescending { it.updatedAt }
+            NotesSortOrder.CREATED_DESC -> notes.sortedByDescending { it.createdAt }
+            NotesSortOrder.TITLE_ASC -> notes.sortedBy { it.title.ifBlank { "\uFFFF" }.lowercase() }
+            NotesSortOrder.WORD_COUNT_DESC -> notes.sortedByDescending { it.wordCount }
+        }
 
     fun setViewFilter(filter: NotesViewFilter) {
         localFilter.update {
@@ -140,6 +170,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun setSortOrder(order: NotesSortOrder) {
+        viewModelScope.launch {
+            preferencesRepository.setSortOrder(order)
+        }
+    }
+
     fun toggleNoteSelection(noteId: String) {
         localFilter.update { current ->
             val updated = if (noteId in current.selectedNoteIds) {
@@ -161,12 +197,40 @@ class HomeViewModel @Inject constructor(
         localFilter.update { it.copy(selectedNoteIds = emptySet()) }
     }
 
-    fun createNewNote(onCreated: (String) -> Unit) {
+    fun createNewNote(
+        templateId: NoteTemplateId = uiState.value.defaultTemplateId,
+        isArabic: Boolean = false,
+        onCreated: (String) -> Unit
+    ) {
         viewModelScope.launch {
             val state = uiState.value
             val folderId = state.selectedFolderId ?: state.defaultFolderId
-            val noteId = notesRepository.createNote(folderId = folderId)
+            val built = NoteTemplateFactory.build(templateId, isArabic = isArabic)
+            val noteId = notesRepository.createNote(
+                folderId = folderId,
+                initialTitle = built.title,
+                initialBlocks = built.blocks
+            )
             onCreated(noteId)
+        }
+    }
+
+    fun importMarkdownFile(uri: Uri, onCreated: (String) -> Unit) {
+        viewModelScope.launch {
+            backupAndExportManager.readMarkdownFromUri(uri)
+                .onSuccess { (title, blocks) ->
+                    val state = uiState.value
+                    val folderId = state.selectedFolderId ?: state.defaultFolderId
+                    val noteId = notesRepository.createNote(
+                        folderId = folderId,
+                        initialTitle = title,
+                        initialBlocks = blocks
+                    )
+                    onCreated(noteId)
+                }
+                .onFailure { err ->
+                    _messages.tryEmit(err.message ?: "Import failed")
+                }
         }
     }
 

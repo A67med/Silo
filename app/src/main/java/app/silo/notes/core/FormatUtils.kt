@@ -26,6 +26,13 @@ object FormatUtils {
         }
     }
 
+    fun formatFullDateTime(epochMillis: Long, locale: Locale = Locale.getDefault()): String {
+        val dateTime = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .format(dateTime)
+    }
+
     fun formatCount(value: Int, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getIntegerInstance(locale).format(value)
 
@@ -46,6 +53,11 @@ object FormatUtils {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return 0
         return trimmed.split(WHITESPACE_REGEX).count { it.isNotBlank() }
+    }
+
+    fun estimateReadingTimeMinutes(wordCount: Int): Int {
+        if (wordCount <= 0) return 0
+        return ((wordCount + 199) / 200).coerceAtLeast(1)
     }
 
     private val WHITESPACE_REGEX = Regex("\\s+")

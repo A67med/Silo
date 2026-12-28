@@ -112,6 +112,7 @@ data class BackupNoteRecord(
     val isFavorite: Boolean = false,
     val isArchived: Boolean = false,
     val isTrashed: Boolean = false,
+    val isLocked: Boolean = false,
     val trashedAt: Long? = null,
     val previewText: String = "",
     val coverAttachmentId: String? = null,
@@ -183,6 +184,16 @@ class BackupAndExportManager @Inject constructor(
                     }
                     append("\n")
                 }
+                BlockType.CALLOUT -> {
+                    append("> [!NOTE]\n")
+                    block.text.lines().forEach { line ->
+                        append("> ").append(line).append("\n")
+                    }
+                    append("\n")
+                }
+                BlockType.CODE_BLOCK -> {
+                    append("```\n").append(block.text).append("\n```\n\n")
+                }
                 BlockType.DIVIDER -> append("\n---\n\n")
                 BlockType.IMAGE -> {
                     val attachment = block.attachmentId?.let { detail.attachments[it] }
@@ -214,6 +225,8 @@ class BackupAndExportManager @Inject constructor(
                 BlockType.BULLET_LIST -> append("• ").append(block.text).append("\n")
                 BlockType.NUMBERED_LIST -> append(numberedIndex).append(". ").append(block.text).append("\n")
                 BlockType.QUOTE -> append("“").append(block.text).append("”\n\n")
+                BlockType.CALLOUT -> append("[Note] ").append(block.text).append("\n\n")
+                BlockType.CODE_BLOCK -> append("```\n").append(block.text).append("\n```\n\n")
                 BlockType.DIVIDER -> append("--------------------\n\n")
                 BlockType.IMAGE -> {
                     if (block.text.isNotBlank()) append("[Image: ").append(block.text).append("]\n\n")
@@ -248,10 +261,94 @@ class BackupAndExportManager @Inject constructor(
     private fun styleMarker(style: InlineStyle): String = when (style) {
         InlineStyle.BOLD -> "**"
         InlineStyle.ITALIC -> "*"
-        InlineStyle.UNDERLINE -> "<u>" // symmetric fallback handled cleanly for markdown readers
+        InlineStyle.UNDERLINE -> "<u>"
         InlineStyle.STRIKETHROUGH -> "~~"
         InlineStyle.CODE -> "`"
+        InlineStyle.HIGHLIGHT -> "=="
+        InlineStyle.LINK -> ""
     }
+
+    /**
+     * Parses raw Markdown or plain text into a title and structured [NoteBlock] list for local import.
+     */
+    fun parseMarkdownDocument(rawText: String, fallbackTitle: String = ""): Pair<String, List<NoteBlock>> {
+        val lines = rawText.replace("\r\n", "\n").lines()
+        var title = fallbackTitle
+        val blocks = ArrayList<NoteBlock>()
+        var inCodeFence = false
+        val codeBuffer = StringBuilder()
+
+        fun addBlock(type: BlockType, text: String = "", checked: Boolean = false) {
+            blocks.add(
+                NoteBlock(
+                    id = java.util.UUID.randomUUID().toString(),
+                    noteId = "",
+                    type = type,
+                    position = blocks.size,
+                    text = text,
+                    isChecked = checked
+                )
+            )
+        }
+
+        for (rawLine in lines) {
+            val trimmed = rawLine.trimStart()
+            if (trimmed.startsWith("```")) {
+                if (inCodeFence) {
+                    addBlock(BlockType.CODE_BLOCK, codeBuffer.toString().trimEnd('\n'))
+                    codeBuffer.clear()
+                    inCodeFence = false
+                } else {
+                    inCodeFence = true
+                }
+                continue
+            }
+            if (inCodeFence) {
+                if (codeBuffer.isNotEmpty()) codeBuffer.append('\n')
+                codeBuffer.append(rawLine)
+                continue
+            }
+
+            if (trimmed.isEmpty()) continue
+            if (title.isBlank() && trimmed.startsWith("# ")) {
+                title = trimmed.drop(2).trim()
+                continue
+            }
+
+            when {
+                trimmed == "---" || trimmed == "***" -> addBlock(BlockType.DIVIDER)
+                trimmed.startsWith("- [x] ", ignoreCase = true) -> addBlock(BlockType.CHECKLIST, trimmed.drop(6), checked = true)
+                trimmed.startsWith("- [ ] ") -> addBlock(BlockType.CHECKLIST, trimmed.drop(6), checked = false)
+                trimmed.startsWith("### ") -> addBlock(BlockType.HEADING_3, trimmed.drop(4))
+                trimmed.startsWith("## ") -> addBlock(BlockType.HEADING_2, trimmed.drop(3))
+                trimmed.startsWith("# ") -> addBlock(BlockType.HEADING_1, trimmed.drop(2))
+                trimmed.startsWith("> ") -> addBlock(BlockType.QUOTE, trimmed.drop(2))
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> addBlock(BlockType.BULLET_LIST, trimmed.drop(2))
+                Regex("^\\d+\\.\\s+").containsMatchIn(trimmed) -> addBlock(
+                    BlockType.NUMBERED_LIST,
+                    trimmed.replaceFirst(Regex("^\\d+\\.\\s+"), "")
+                )
+                else -> addBlock(BlockType.BODY, rawLine)
+            }
+        }
+        if (inCodeFence && codeBuffer.isNotEmpty()) {
+            addBlock(BlockType.CODE_BLOCK, codeBuffer.toString().trimEnd('\n'))
+        }
+        if (blocks.isEmpty()) {
+            addBlock(BlockType.BODY, "")
+        }
+        return title to blocks
+    }
+
+    suspend fun readMarkdownFromUri(sourceUri: Uri, fallbackTitle: String = ""): Result<Pair<String, List<NoteBlock>>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val text = context.contentResolver.openInputStream(sourceUri)?.bufferedReader(Charsets.UTF_8)?.use {
+                    it.readText()
+                } ?: error("Cannot read selected file")
+                parseMarkdownDocument(text, fallbackTitle)
+            }
+        }
 
     // --- Single Note SAF Exports ---
 
@@ -324,6 +421,7 @@ class BackupAndExportManager @Inject constructor(
                                 isFavorite = it.isFavorite,
                                 isArchived = it.isArchived,
                                 isTrashed = it.isTrashed,
+                                isLocked = it.isLocked,
                                 trashedAt = it.trashedAt,
                                 previewText = it.previewText,
                                 coverAttachmentId = it.coverAttachmentId,
@@ -470,6 +568,7 @@ class BackupAndExportManager @Inject constructor(
                                         isFavorite = it.isFavorite,
                                         isArchived = it.isArchived,
                                         isTrashed = it.isTrashed,
+                                        isLocked = it.isLocked,
                                         trashedAt = it.trashedAt,
                                         previewText = it.previewText,
                                         coverAttachmentId = it.coverAttachmentId,
